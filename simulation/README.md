@@ -7,13 +7,16 @@
 </p>
 
 <p align="center">
+  <a href="https://pfreimd-dashboard.vercel.app"><b>Live dashboard</b></a> ·
   <a href="results/summary.md">Full results</a> ·
   <a href="results/paired_tests.csv">Paired tests</a> ·
   <a href="../Bibliography_Report/Bibliography_Report_Gerresheimer_Pfreimd.pdf">Bibliography report</a> ·
   <a href="../README.md">Case study</a>
 </p>
 
-<!-- HERO: add a GIF of a run (press states / queue over time) here. -->
+<p align="center"><a href="https://pfreimd-dashboard.vercel.app"><img src="results/dashboard.png" alt="Dashboard of one run: KPI cards, policy comparison, press Gantt and queues" width="900"></a></p>
+
+The [live dashboard](https://pfreimd-dashboard.vercel.app) is rebuilt by Vercel from `main` on every push (`../vercel.json`), so it always shows the current code. Its footer names the commit.
 
 ## Overview
 
@@ -39,6 +42,8 @@ uv run python -m moulding_sim.experiments  # 100 held-out scenarios -> results/s
 ```
 
 `experiments` reads the committed `results/tuned.json` and `results/rule.json`. It trains the risk model on first use, which downloads AI4I 2020 into `data/` and caches the model in `models/`. Options: `--seeds 100-199 --scenarios base,high --workers 8`.
+
+`dashboard` runs the same scenario as `demo` and writes one offline HTML page: KPI cards, the five-policy table, a Gantt of all press states, queue lengths, a decision trace and a list of breakdowns and PM stops. Options: `--scenario high --seed 123 --decisions 30 --out FILE`.
 
 <details>
 <summary>Re-tune from scratch (~30 min on 8 cores)</summary>

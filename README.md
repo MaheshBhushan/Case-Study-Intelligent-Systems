@@ -9,6 +9,13 @@ compares fixed scheduling rules (FCFS, SPT, setup-aware) with a predictive, mult
 on a five-station line: drying, clean-room moulding, camera inspection, assembly and clean-room
 packaging. The KPIs are lead time, energy, maintenance/downtime and scrap.
 
+**Live dashboard: [pfreimd-dashboard.vercel.app](https://pfreimd-dashboard.vercel.app)**
+
+The dashboard shows one 12-week run (base scenario, seed 100): KPIs of all five policies, the state of
+every press over time, queue lengths, and a trace of why PRED-MO picked each order. Vercel rebuilds it
+from `main` on every push, so it always shows the results of the current code and parameters. The page
+footer names the commit it was built from.
+
 ## Architecture
 
 ```mermaid
@@ -45,7 +52,9 @@ flowchart LR
 | `Presentation_Gerresheimer_Pfreimd.pptx` | Phase 1 concept presentation |
 | `Progress_Presentation_Gerresheimer_Pfreimd.pptx` | Phase 2 progress presentation (Phase 1 → Phase 2) |
 | `Progress_Presentation_Phase3_Gerresheimer_Pfreimd.pptx` (+ `.pdf`) | Phase 3 presentation (24 Nov): methodology, how PRED-MO works, sensitivity analysis, tests/CI, issues board. Rebuild with `tools/build_phase3_deck.py` |
-| `simulation/` | SimPy model, AI4I 2020 failure-risk model, Optuna NSGA-II tuning, experiments, tests ([details](simulation/README.md)) |
+| `simulation/` | SimPy model, AI4I 2020 failure-risk model, Optuna NSGA-II tuning, experiments, dashboard, tests ([details](simulation/README.md)) |
+| `vercel.json` | Vercel build of the live dashboard: installs `uv`, runs `moulding_sim.dashboard`, serves `public/index.html` |
+| `tools/` | Scripts that build the presentation decks |
 
 ## Status
 
@@ -57,13 +66,16 @@ The simulation is at **model v2**. It has:
 - energy cost under a time-of-day electricity price profile;
 - a one-at-a-time sensitivity analysis and a Morris screening on 10 assumed parameters;
 - a live demo with a decision trace (`python -m moulding_sim.demo --trace 2`);
-- a dashboard for one run: KPIs of all policies, press Gantt, queues and a decision trace (`python -m moulding_sim.dashboard`).
+- a dashboard for one run: KPIs of all policies, press Gantt, queues and a decision trace (`python -m moulding_sim.dashboard`), deployed live on every push.
 
 Still open (tracked on the [issues board](https://github.com/MaheshBhushan/Case-Study-Intelligent-Systems/issues)):
-- the demo video.
+- the demo video and run instructions (#8);
+- rough real figures from Gerresheimer or press datasheets (#9);
+- the final report and presentation (#10).
 
 All plant parameters are synthetic and literature-based; Gerresheimer publishes no operational data.
 
 ```bash
 cd simulation && uv sync && uv run pytest -q
+uv run python -m moulding_sim.dashboard   # writes results/dashboard.html, the same page as the live site
 ```
