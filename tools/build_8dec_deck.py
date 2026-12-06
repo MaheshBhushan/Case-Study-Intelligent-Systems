@@ -213,12 +213,14 @@ text(s, 7.65, 1.85, 4.9, 4.4, [
     "4  One seed is an anecdote; claims come from 100 held-out seeds (next slide)"], 12)
 text(s, 0.75, 3.95, 6.6, 0.35, "Backup if the live run fails", 15, TEAL, True)
 text(s, 0.75, 4.35, 6.6, 2.0, [
+    "Live dashboard of this run: pfreimd-dashboard.vercel.app",
     "results/summary.md, paired_tests.csv, sensitivity.md and morris.md are committed",
     "Runbook and Q&A: simulation/DEMO.md",
     "Not run live: experiments, sensitivity, morris, optimize (10–30 min on 8 cores)"], 12)
 
 # ---------------------------------------------------------------- 5b dashboard (#7)
 DASH = RES / "dashboard.html"
+DASH_URL = "https://pfreimd-dashboard.vercel.app"
 
 
 def dash_shot(view: str, height: int) -> io.BytesIO:
@@ -240,6 +242,8 @@ text(s, 7.15, 1.85, 5.45, 4.6, [
     "Gantt: every press state over the 9-week KPI window; red markers are breakdowns, hover shows cause and repair time",
     "Queues: orders in the plant, orders waiting for a press, presses moulding",
     "Recording adds no random draws, so the KPIs equal the plain run (tested)"], 12)
+link = text(s, 7.15, 6.25, 5.45, 0.35, f"Live: {DASH_URL}", 13, TEAL, True)
+link.text_frame.paragraphs[0].runs[0].hyperlink.address = DASH_URL
 
 s = slide("Dashboard: Decision Trace")
 s.shapes.add_picture(dash_shot("trace-only", 760), Emu(int(0.75 * IN)), Emu(int(1.3 * IN)), width=Emu(int(8.4 * IN)))
@@ -249,6 +253,8 @@ text(s, 9.4, 1.85, 3.2, 4.6, [
     "Expand a row: every candidate's slack, setup, processing time, risk and score",
     "The reason line names the score term that separated winner and runner-up",
     "Right list: breakdowns (cause, time to restore) and the PM stops PRED-MO chose"], 12)
+link = text(s, 9.4, 6.25, 3.2, 0.35, "pfreimd-dashboard.vercel.app", 12, TEAL, True)
+link.text_frame.paragraphs[0].runs[0].hyperlink.address = DASH_URL
 
 # ---------------------------------------------------------------- 6 preliminary results
 s = slide("Preliminary Results: 100 Held-Out Scenarios")
