@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "curl -LsSf https://astral.sh/uv/install.sh | sh",
+  "buildCommand": "cd simulation && ~/.local/bin/uv sync --locked --no-dev && mkdir -p ../public && ~/.local/bin/uv run --no-dev python -m moulding_sim.dashboard --out ../public/index.html",
+  "outputDirectory": "public"
+}
