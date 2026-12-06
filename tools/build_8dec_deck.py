@@ -5,7 +5,9 @@ Reads simulation/results/{summary,paired_tests,morris,sensitivity}.csv and tuned
 """
 import io
 import json
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import matplotlib
@@ -26,7 +28,7 @@ SUM = pd.read_csv(RES / "summary.csv").set_index(["scenario", "policy"])
 PAIR = pd.read_csv(RES / "paired_tests.csv")
 MOR = pd.read_csv(RES / "morris.csv")
 TUNED = json.loads((RES / "tuned.json").read_text())["params"]
-N_TESTS = 35
+N_TESTS = 37
 
 TEAL, NAVY, MUTED, LINE, CARD, WHITE = (RGBColor(0, 125, 131), RGBColor(24, 43, 75), RGBColor(94, 107, 126),
                                          RGBColor(0xDE, 0xE6, 0xEE), RGBColor(0xEF, 0xF5, 0xF8), RGBColor(255, 255, 255))
@@ -121,7 +123,7 @@ text(s, 0.85, 0.5, 9.5, 1.2, ["AI-Driven Multi-Objective Optimization", "of a Me
 s.shapes.add_picture(io.BytesIO(LOGO), Emu(9966960), Emu(274320), height=Emu(415777))
 text(s, 0.85, 2.0, 11, 0.4, "Modelling, algorithm development and implementation, with a live demo", 18, MUTED)
 text(s, 0.85, 2.45, 11, 0.4, "Simulated case study: Gerresheimer medical-plastics plant, Pfreimd (Bavaria)", 15, TEAL, True)
-for i, (h, b) in enumerate([("✓  LIVE DEMO", "One 12-week scenario, five policies, decision trace"),
+for i, (h, b) in enumerate([("✓  LIVE DEMO", "One 12-week scenario, five policies, dashboard + decision trace"),
                             ("✓  NEW FEATURES", "Time-of-day energy prices; Morris screening"),
                             ("✓  TESTS · CI", f"{N_TESTS} tests green on GitHub Actions")]):
     card(s, 0.85 + i * 3.85, 3.05, 3.6, 1.35, h, b)
@@ -200,6 +202,7 @@ text(s, 0.95, 1.6, 6.3, 2.0, [
     ("$ cd simulation", {"color": WHITE}),
     ("$ uv run pytest -q", {"color": WHITE}),
     ("$ uv run python -m moulding_sim.demo --trace 2", {"color": WHITE}),
+    ("$ uv run python -m moulding_sim.dashboard", {"color": WHITE}),
     ("$ uv run python -m moulding_sim.demo --scenario high --seed 123", {"color": WHITE})],
      13, WHITE, font="Consolas")
 text(s, 7.65, 1.45, 4.9, 0.35, "What to look at", 15, TEAL, True)
@@ -213,6 +216,39 @@ text(s, 0.75, 4.35, 6.6, 2.0, [
     "results/summary.md, paired_tests.csv, sensitivity.md and morris.md are committed",
     "Runbook and Q&A: simulation/DEMO.md",
     "Not run live: experiments, sensitivity, morris, optimize (10–30 min on 8 cores)"], 12)
+
+# ---------------------------------------------------------------- 5b dashboard (#7)
+DASH = RES / "dashboard.html"
+
+
+def dash_shot(view: str, height: int) -> io.BytesIO:
+    """Screenshot one half of the committed dashboard with headless Chromium."""
+    with tempfile.TemporaryDirectory() as tmp:
+        png = Path(tmp) / "shot.png"
+        subprocess.run(["chromium", "--headless", "--disable-gpu", "--hide-scrollbars", f"--window-size=1300,{height}",
+                        f"--screenshot={png}", f"{DASH.as_uri()}#{view}"], check=True, capture_output=True)
+        return io.BytesIO(png.read_bytes())
+
+
+s = slide("Dashboard: One Run at a Glance (NEW)")
+s.shapes.add_picture(dash_shot("top-only", 1150), Emu(int(0.75 * IN)), Emu(int(1.3 * IN)), height=Emu(int(5.6 * IN)))
+text(s, 7.15, 1.4, 5.45, 0.35, "python -m moulding_sim.dashboard", 13, TEAL, True, font="Consolas")
+text(s, 7.15, 1.85, 5.45, 4.6, [
+    "One self-contained HTML file: opens offline, no server",
+    "KPI cards: PRED-MO against the tuned wear rule on the same run",
+    "KPI table: all five policies on identical orders and failures (common random numbers)",
+    "Gantt: every press state over the 9-week KPI window; red markers are breakdowns, hover shows cause and repair time",
+    "Queues: orders in the plant, orders waiting for a press, presses moulding",
+    "Recording adds no random draws, so the KPIs equal the plain run (tested)"], 12)
+
+s = slide("Dashboard: Decision Trace")
+s.shapes.add_picture(dash_shot("trace-only", 760), Emu(int(0.75 * IN)), Emu(int(1.3 * IN)), width=Emu(int(8.4 * IN)))
+text(s, 9.4, 1.4, 3.2, 0.35, "Why did it pick that order?", 14, TEAL, True)
+text(s, 9.4, 1.85, 3.2, 4.6, [
+    "Each row is one dispatch decision: icon, title, short note, status",
+    "Expand a row: every candidate's slack, setup, processing time, risk and score",
+    "The reason line names the score term that separated winner and runner-up",
+    "Right list: breakdowns (cause, time to restore) and the PM stops PRED-MO chose"], 12)
 
 # ---------------------------------------------------------------- 6 preliminary results
 s = slide("Preliminary Results: 100 Held-Out Scenarios")
@@ -299,7 +335,7 @@ text(s, 9.25, 1.45, 3.4, 4.8, [
 # ---------------------------------------------------------------- 9 tests, CI, board
 s = slide("Tests, CI and Issues Board")
 for i, (h, b) in enumerate([(str(N_TESTS), "tests (29 on 24 Nov)"), ("green", "GitHub Actions on\nevery push + PR"),
-                            ("6", "new tests: price clock,\nflat tariff, Morris, OAT")]):
+                            ("8", "new tests: price clock, tariff,\nMorris, OAT, dashboard")]):
     box(s, 0.75 + i * 3.0, 1.45, 2.8, 1.4, CARD)
     text(s, 0.87 + i * 3.0, 1.52, 2.6, 0.6, h, 28, TEAL, True)
     text(s, 0.87 + i * 3.0, 2.12, 2.6, 0.7, b, 12, NAVY)
@@ -308,7 +344,7 @@ table(s, 0.75, 3.15, 11.8, [
     ["4", "Time-of-day electricity prices in the energy KPI", "8 Dec", "done"],
     ["5", "Extend tests: sensitivity, energy cost", "8 Dec", "done"],
     ["6", "Morris screening for interactions", "8 Dec", "done"],
-    ["7", "Dashboard for a simulation run", "22 Dec", "next"],
+    ["7", "Dashboard for a simulation run", "8 Dec", "done"],
     ["8", "Demo video + run instructions", "22 Dec", "next"],
     ["9", "Real figures from press datasheets", "12 Jan", "open"],
     ["10", "Final report (IEEE) and presentation", "12 Jan", "open"],
@@ -326,7 +362,6 @@ card(s, 4.8, 1.45, 3.85, 4.7, "WHAT WE LEARNED", [
     "•  Risk in the dispatch score has no measurable effect (ablation)",
     "•  Delivery, energy and cost gains hold across all 21 sensitivity levels"], bsize=12)
 card(s, 8.85, 1.45, 3.75, 4.7, "NEXT → 22 DEC", [
-    "•  Dashboard: press Gantt, queues, KPIs (#7)",
     "•  Demo video + run instructions (#8)",
     "•  Price-aware shutdown and PM timing",
     "•  Datasheet values for press power (#9)"], dark=True, bsize=12)

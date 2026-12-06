@@ -56,10 +56,11 @@ The simulation is at **model v2**. It has:
 - a non-ML maintenance-rule baseline;
 - energy cost under a time-of-day electricity price profile;
 - a one-at-a-time sensitivity analysis and a Morris screening on 10 assumed parameters;
-- a live demo with a decision trace (`python -m moulding_sim.demo --trace 2`).
+- a live demo with a decision trace (`python -m moulding_sim.demo --trace 2`);
+- a dashboard for one run: KPIs of all policies, press Gantt, queues and a decision trace (`python -m moulding_sim.dashboard`).
 
 Still open (tracked on the [issues board](https://github.com/MaheshBhushan/Case-Study-Intelligent-Systems/issues)):
-- the dashboard and demo video.
+- the demo video.
 
 All plant parameters are synthetic and literature-based; Gerresheimer publishes no operational data.
 

@@ -32,8 +32,9 @@ This model uses the Gerresheimer site in Pfreimd as a public reference case. It 
 git clone https://github.com/MaheshBhushan/Case-Study-Intelligent-Systems.git
 cd Case-Study-Intelligent-Systems/simulation
 uv sync --locked                           # Python 3.12, versions pinned in uv.lock
-uv run pytest -q                           # 35 tests
+uv run pytest -q                           # 37 tests
 uv run python -m moulding_sim.demo --trace 2   # one scenario, 5 policies, dispatch trace (<30 s)
+uv run python -m moulding_sim.dashboard    # same run as one HTML page -> results/dashboard.html
 uv run python -m moulding_sim.experiments  # 100 held-out scenarios -> results/summary.md
 ```
 
@@ -138,6 +139,7 @@ src/moulding_sim/
   sensitivity.py  one-at-a-time sensitivity of the assumed parameters
   morris.py       Morris elementary-effects screening (interactions)
   demo.py         live demo: one scenario, all policies, dispatch trace
+  dashboard.py    HTML dashboard of one run: KPI table, press Gantt, queues, decision trace
 tests/            CRN, flow, moulds/setups, night shift, energy, camera, QA hold, AI4I rules, policies
 results/          tuned parameters, Pareto front, summaries, paired tests, ablation
 ```
