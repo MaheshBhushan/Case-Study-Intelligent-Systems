@@ -351,7 +351,7 @@ table(s, 0.75, 3.15, 11.8, [
     ["5", "Extend tests: sensitivity, energy cost", "8 Dec", "done"],
     ["6", "Morris screening for interactions", "8 Dec", "done"],
     ["7", "Dashboard for a simulation run", "8 Dec", "done"],
-    ["8", "Demo video + run instructions", "22 Dec", "next"],
+    ["8", "Hosted dashboard for every scenario (base, high, harsh)", "22 Dec", "next"],
     ["9", "Real figures from press datasheets", "12 Jan", "open"],
     ["10", "Final report (IEEE) and presentation", "12 Jan", "open"],
 ], [0.6, 7.4, 1.9, 1.9], 11, 0.36)
@@ -368,7 +368,7 @@ card(s, 4.8, 1.45, 3.85, 4.7, "WHAT WE LEARNED", [
     "•  Risk in the dispatch score has no measurable effect (ablation)",
     "•  Delivery, energy and cost gains hold across all 21 sensitivity levels"], bsize=12)
 card(s, 8.85, 1.45, 3.75, 4.7, "NEXT → 22 DEC", [
-    "•  Demo video + run instructions (#8)",
+    "•  Hosted dashboard with a scenario switcher: base, high, harsh (#8)",
     "•  Price-aware shutdown and PM timing",
     "•  Datasheet values for press power (#9)"], dark=True, bsize=12)
 
