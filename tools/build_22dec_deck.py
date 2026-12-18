@@ -177,7 +177,7 @@ table(s, 0.75, 1.45, 6.9, [
     ["8 Dec", "Live code session, dashboard, Morris", "done"],
     ["22 Dec", "Demo video, run instructions, packaging", "today"],
     ["12 Jan", "Final report (IEEE) and presentation", "next"],
-], [1.1, 4.6, 1.2], 12, 0.42, bold_rows=(4,))
+], [1.4, 4.3, 1.2], 12, 0.42, bold_rows=(4,))
 text(s, 0.75, 4.2, 6.9, 0.35, "The question", 15, TEAL, True)
 text(s, 0.75, 4.6, 6.9, 1.8, [
     f"Can a predictive policy (PRED-MO) run a {C['n_presses']}-press clean-room moulding plant with shorter lead "
@@ -217,8 +217,9 @@ card(s, 8.75, 1.45, 3.85, 1.5, "C  FROM A CLONE", ["Reproduce every result file"
 code(s, 0.75, 3.15, 11.85, 1.05, [
     'uv tool install "git+https://github.com/MaheshBhushan/Case-Study-Intelligent-Systems#subdirectory=simulation"',
     "moulding-sim demo --trace 2                # one scenario, five policies, dispatch trace"], 12)
-code(s, 0.75, 4.35, 11.85, 1.75, [
-    "git clone https://github.com/MaheshBhushan/Case-Study-Intelligent-Systems && cd Case-Study-Intelligent-Systems/simulation",
+code(s, 0.75, 4.35, 11.85, 1.85, [
+    "git clone https://github.com/MaheshBhushan/Case-Study-Intelligent-Systems",
+    "cd Case-Study-Intelligent-Systems/simulation",
     "uv sync --locked && uv run pytest -q          # install pinned versions, run the tests",
     "uv run moulding-sim dashboard --site site     # the four dashboard pages",
     "uv run moulding-sim experiments               # 100 held-out scenarios -> results/summary.md"], 12)
@@ -251,7 +252,7 @@ table(s, 0.75, 1.45, 7.3, [
     ["pm_threshold", C["pm_threshold"], "PM when predicted risk for the next shift ≥ value"],
     ["idle_off", f"{C['idle_off']} min", "idle press switches off after this time"],
 ], [1.6, 1.1, 4.6], 12, 0.45)
-code(s, 0.75, 4.85, 7.3, 0.55, C["score"] + "   (lowest wins)", 12)
+code(s, 0.75, 4.85, 7.3, 0.55, C["score"], 11)
 text(s, 0.75, 5.55, 7.3, 1.2, [
     f"pm_threshold is a tuned cut-off on the forest's score, not a calibrated probability (the forest is trained "
     f"with balanced class weights).",
@@ -290,7 +291,7 @@ text(s, 0.75, 5.85, 11.85, 0.9, [
     11, MUTED)
 
 # ---------------------------------------------------------------- 8 paired tests
-s = slide("PRED-MO vs the Tuned Wear Rule: Paired t-Tests")
+s = slide("Paired t-Tests vs the Tuned Wear Rule")
 kp = [("lead_time_h", "lead time"), ("kwh_per_1000_good", "energy /\ngood part"),
       ("eur_per_1000_good", "energy cost /\ngood part"), ("maintenance_h", "maintenance\ntime"),
       ("escaped_ppm", "escaped\ndefects")]
@@ -305,7 +306,7 @@ ax.axhline(0, color=HEX["muted"], lw=0.8)
 ax.set_xticks(range(len(kp)), [lab for _, lab in kp])
 ax.set_ylabel("PRED-MO minus SETUP+PM (%)")
 ax.spines[["top", "right"]].set_visible(False)
-ax.legend(frameon=False, ncol=3, loc="lower left")
+ax.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.2))
 ax.set_title("Below zero = PRED-MO better; faded bar = not significant (p ≥ 0.05)", fontsize=9, color=HEX["muted"])
 picture(s, fig, 0.6, 1.35, 7.6)
 text(s, 8.55, 1.45, 4.1, 0.35, "What the tests show", 15, TEAL, True)
@@ -319,7 +320,7 @@ text(s, 8.55, 1.9, 4.1, 4.6, [
     f"Both PM policies cut maintenance time by {C['pm_cut_range']} % against reactive FCFS"], 12)
 
 # ---------------------------------------------------------------- 9 robustness
-s = slide("Robustness: Sensitivity, Morris and Datasheet Power")
+s = slide("Robustness Checks: OAT, Morris, Datasheet")
 card(s, 0.75, 1.45, 3.85, 4.9, "ONE AT A TIME", [
     f"{C['sens_params']} assumed parameters at a low and a high value, plus the base case: {C['sens_levels']} levels, "
     f"{C['sens_seeds']} seeds each",
@@ -344,7 +345,7 @@ card(s, 8.85, 1.45, 3.75, 4.9, "DATASHEET POWER (#9)", [
     f"{C['ps_rows']} parameters checked: simulation/docs/PARAMETER_SOURCES.md"], dark=True, bsize=12)
 
 # ---------------------------------------------------------------- 10 price-aware
-s = slide("New Experiment: Price-Aware Timing (PRED-MO-P)")
+s = slide("Price-Aware Timing (PRED-MO-P)")
 text(s, 0.75, 1.45, 11.85, 0.8, [
     f"In peak-price hours (≥ {C['peak_price']} EUR/MWh: {C['peak_hours']}) an idle press switches off at once, "
     f"and PM is brought forward at {C['pm_early_pct']} % of the risk threshold. All other settings are PRED-MO's; "
@@ -363,7 +364,7 @@ card(s, 0.75, 4.95, 11.85, 1.4, "TAKE-AWAY", [
     "threshold. PRED-MO stays the recommended policy."], dark=True, bsize=13)
 
 # ---------------------------------------------------------------- 11 dashboard
-s = slide("Dashboard: Four Scenarios, Weights and Evidence")
+s = slide("Dashboard: Scenarios, Weights, Evidence")
 s.shapes.add_picture(shot("index.html", "mid-only", 1120), emu(0.75), emu(1.3), height=emu(5.6))
 text(s, 7.2, 1.4, 5.4, 0.35, "pfreimd-dashboard.vercel.app", 14, TEAL, True)
 text(s, 7.2, 1.9, 5.4, 4.4, [
@@ -395,7 +396,7 @@ text(s, 0.85, 1.95, 11, 1.0, "Thank you. Questions?", 36, NAVY, True)
 s.shapes.add_picture(io.BytesIO(LOGO), Emu(9966960), Emu(274320), height=Emu(415777))
 link(s, 0.85, 3.4, 11, f"Code: {REPO}", REPO, 16)
 link(s, 0.85, 3.9, 11, f"Dashboard: {DASH_URL}", DASH_URL, 16)
-link(s, 0.85, 4.4, 11, f"Release with video and wheel: {RELEASE}", RELEASE, 16)
+link(s, 0.85, 4.4, 11, "Release v1.0.0 with the demo video and the wheel", RELEASE, 16)
 text(s, 0.85, 5.3, 11, 0.6, "Kuriakose Vettikattil Raju (Team Lead)  •  Mahesh Koduri  •  Saurabhkumar Mahant", 13, MUTED)
 
 prs.save(out)

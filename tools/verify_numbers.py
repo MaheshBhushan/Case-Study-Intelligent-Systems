@@ -259,7 +259,7 @@ def deck_parts(path: Path) -> list[tuple[str, str]]:
     parts = []
     for i, sl in enumerate(Presentation(path).slides, 1):
         for sh in sl.shapes:
-            if sh.has_text_frame:
+            if sh.has_text_frame and sh.text_frame.text.strip() != f"{i:02d}":  # footer slide number is structural
                 parts.append((f"slide {i}", sh.text_frame.text))
             if sh.has_table:
                 for row in sh.table.rows:
