@@ -11,10 +11,10 @@ packaging. The KPIs are lead time, energy, maintenance/downtime and scrap.
 
 **Live dashboard: [pfreimd-dashboard.vercel.app](https://pfreimd-dashboard.vercel.app)**
 
-The dashboard has one page per scenario (low, base, high and harsh demand). Each page shows one 12-week run
-(seed 100) of all five policies, the state of every press over time, queue lengths and a trace of why
-PRED-MO picked each order. It also lists the tuned weights the run used and the results over the 100
-held-out seeds for that scenario. Vercel rebuilds it from `main` on every push, so it always shows the
+The dashboard has one page per scenario: low, base and high demand, and harsh (base demand with faster wear).
+Each page shows one 12-week run (seed 100) of all five policies, the state of every press under PRED-MO, queue
+lengths and a trace of PRED-MO's first 30 dispatch decisions. It also lists the tuned weights the run used and
+the results over the 100 held-out seeds for that scenario. Vercel rebuilds it from `main` on every push, so it always shows the
 current code and parameters. The page footer names the commit it was built from.
 
 **Run it:** [simulation/RUN.md](simulation/RUN.md) (hosted, installed command-line tool, or from a clone).

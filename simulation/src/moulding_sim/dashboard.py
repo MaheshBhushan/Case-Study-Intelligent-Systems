@@ -276,9 +276,10 @@ def trace_events(f: RecordingFactory, w0, w1) -> str:
             a, b = obj
             rows.append(f'<details class="tr"><summary><span class="ic pm">⚙</span><span class="tt">Day {t / DAY:.1f} · '
                         f'{esc(press)} PM</span><span class="nt">{(b - a) / 60:.1f} h incl. '
-                        f'technician wait</span><span class="cv2">›</span></summary><div class="dt"><p>PRED-MO '
-                        f'predicted a failure risk above its PM threshold for the next shift and stopped the press '
-                        f'before it broke. PM restores wear and fouling.</p></div></details>')
+                        f'technician wait</span><span class="cv2">›</span></summary><div class="dt"><p>PRED-MO\'s '
+                        f'predicted failure risk for the next shift reached its PM threshold (≥ '
+                        f'{f.policy.pm_threshold:.3f}), so it stopped the press for preventive maintenance. '
+                        f'PM restores wear and fouling.</p></div></details>')
     return "".join(rows)
 
 
@@ -340,7 +341,7 @@ def render(sc_name: str, seed: int, results, w0: float, w1: float, weights: dict
 <body><script>if(location.hash)document.body.className=location.hash.slice(1)</script><main>
 <header><h1>Gerresheimer Pfreimd simulation dashboard</h1><span class="sub0">scenario <b>{esc(sc_name)}</b>
 ({esc(SCENARIO_NOTE.get(sc_name, sc_name))}, an order every {f.sc.interarrival:.0f} min on average) · seed {seed} ·
-KPI window week {w0 / WEEK:.0f}–{w1 / WEEK:.0f} · 12 presses, {results[-1][1]["press_util"]:.0%} moulding under PRED-MO</span></header>
+KPIs over weeks {w0 / WEEK + 1:.0f}–{w1 / WEEK:.0f}, after a {w0 / WEEK:.0f}-week warm-up · 12 presses, {results[-1][1]["press_util"]:.0%} moulding under PRED-MO</span></header>
 {nav(sc_name, seed, site)}
 <section class="top">
 <h2>PRED-MO on this run</h2><div class="cards">{cards(results)}</div>

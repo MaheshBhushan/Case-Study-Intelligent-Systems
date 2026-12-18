@@ -96,7 +96,7 @@ def main() -> None:
     sc = SCENARIOS[a.scenario]
     tuned = load_settings("tuned")
     print(f"Scenario '{a.scenario}', seed {a.seed}: orders every {sc.interarrival:.0f} min on average, "
-          f"KPIs from week {sc.warmup / 10080:.0f} to week {sc.horizon / 10080:.0f}.")
+          f"KPIs over weeks {sc.warmup / 10080 + 1:.0f}-{sc.horizon / 10080:.0f}, after a {sc.warmup / 10080:.0f}-week warm-up.")
     print("PRED-MO tuned settings: " + ", ".join(f"{k}={v:.3g}" for k, v in tuned.items()))
 
     results = run_all(sc, a.seed, lambda risk, p: TracedPredictive(risk, limit=a.trace, **p))
