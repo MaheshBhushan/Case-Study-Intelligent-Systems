@@ -1,0 +1,26 @@
+{
+  "params": {
+    "w_due": 0.20174889438974575,
+    "w_setup": 1.0911323128278678,
+    "w_spt": 1.4785271587966033,
+    "w_risk": 0.19593896127160337,
+    "idle_off": 27.018734136198294,
+    "pm_threshold": 0.06759570473758328
+  },
+  "train_objectives": {
+    "lead_time_h": 210.41959667393044,
+    "kwh_per_1000_good": 13.036311749711139,
+    "maintenance_h": 330.833227540938
+  },
+  "train_seeds": [
+    0,
+    1,
+    2
+  ],
+  "train_scenarios": [
+    "base",
+    "high"
+  ],
+  "trials": 192,
+  "pareto_size": 16
+}

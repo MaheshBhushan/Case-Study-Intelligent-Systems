@@ -1,8 +1,9 @@
 """Synthetic plant parameters for a medical injection-moulding plant (Gerresheimer Pfreimd reference).
 
 All values are literature-informed assumptions (Rosato 2000 for materials and drying,
-Thiriez & Gutowski 2006 for press energy by drive type, EU GMP Annex 1 for line clearance and
-batch release). Gerresheimer publishes no operational data. Time unit: minutes.
+Thiriez & Gutowski 2006 for press energy by drive type, EU GMP Chapter 5 §5.50 for line clearance,
+EU GMP Annex 16 for batch release). Gerresheimer publishes no operational data. Time unit: minutes.
+The datasheet check of issue #9 is in docs/PARAMETER_SOURCES.md.
 """
 
 from dataclasses import dataclass, field, replace
@@ -128,6 +129,7 @@ class Power:
     station_idle: dict = field(default_factory=lambda: {
         "drying": 1.0, "inspection": 1.0, "assembly": 3.0, "packaging": 2.0})
     press_off: float = 0.5
+    press_busy_scale: float = 1.0  # multiplies every class's busy_kw (datasheet check, issue #9)
     warmup_frac: float = 0.8  # barrel re-heat draws 80 % of busy power
     warmup_min: float = 45.0
     hvac: float = 120.0  # ISO 8 moulding hall + ISO 7 packaging clean room

@@ -2,6 +2,7 @@
 
   python -m moulding_sim.dashboard                           # base demand, seed 100
   python -m moulding_sim.dashboard --scenario high --seed 123 --out /tmp/run.html
+  python -m moulding_sim.dashboard --site public             # every scenario, linked pages (index = base)
 
 Writes one self-contained HTML file (no server, no internet), so it opens offline in any browser.
 The trace rows follow the Trace pattern (icon, title, short note, status, expand for detail).
@@ -16,9 +17,11 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pandas as pd
+
 from .config import DAY, FAILURE_LABEL, SCENARIOS
 from .demo import COLS, TracedPredictive, run_all
-from .experiments import RESULTS
+from .experiments import RESULTS, settings_file
 from .model import Factory
 
 WEEK = 7 * DAY
@@ -27,6 +30,23 @@ STATE_COLOR = {"busy": "#007D83", "setup": "#E0A100", "wait": "#F3D37A", "warmup
 STATE_LABEL = {"busy": "moulding", "setup": "setup", "wait": "waiting for setter", "warmup": "warm-up",
                "down": "breakdown", "pm": "preventive maint.", "idle": "idle", "off": "switched off"}
 HIGHER_BETTER = {"on_time_rate", "oee"}
+SITE_PAGES = {"low": "low.html", "base": "index.html", "high": "high.html", "harsh": "harsh.html"}
+SCENARIO_NOTE = {"low": "low demand", "base": "base demand", "high": "high demand",
+                 "harsh": "base demand, faster wear and fouling, never used for tuning"}
+PARAM_TEXT = {  # (label, format, meaning)
+    "w_due": ("w_due", "{:.3f}", "weight on due-date slack (days)"),
+    "w_setup": ("w_setup", "{:.3f}", "weight on changeover time (minutes / 255)"),
+    "w_spt": ("w_spt", "{:.3f}", "weight on processing time (days)"),
+    "w_risk": ("w_risk", "{:.3f}", "weight on predicted failure risk"),
+    "pm_threshold": ("pm_threshold", "{:.3f}", "PM before a shift when predicted failure risk ≥ this value"),
+    "idle_off": ("idle_off", "{:.1f} min", "an idle press switches off after this many minutes"),
+    "wear_limit": ("wear_limit", "{:.0f} min", "PM when screw wear would pass this (AI4I tool-wear minutes)"),
+    "fouling_limit": ("fouling_limit", "{:.1f} K", "PM when heat-dissipation margin loss reaches this"),
+}
+EVIDENCE = [("lead_time_h", "lead time h", "{:.1f}", 1), ("on_time_rate", "on time", "{:.1%}", 100),
+            ("kwh_per_1000_good", "kWh/1k good", "{:.2f}", 1), ("eur_per_1000_good", "EUR/1k good", "{:.3f}", 1),
+            ("oee", "OEE", "{:.3f}", 1), ("escaped_ppm", "escaped ppm", "{:.0f}", 1),
+            ("maintenance_h", "maint. h", "{:.0f}", 1)]
 
 
 class RecordingFactory(Factory):
@@ -143,6 +163,69 @@ def cards(results) -> str:
     return "".join(out)
 
 
+def nav(sc_name: str, seed: int, site: bool) -> str:
+    """Scenario switcher; only on a --site build, where every scenario has its own page."""
+    if not site:
+        return ""
+    links = "".join(f'<a href="{SITE_PAGES[s]}" class="{"on" if s == sc_name else ""}" title="{esc(SCENARIO_NOTE[s])}">'
+                    f'{esc(s)}</a>' for s in SITE_PAGES)
+    return f'<nav class="sw"><span class="cl">scenario</span>{links}<span class="cl">seed {seed}</span></nav>'
+
+
+def settings_panel(results) -> str:
+    """The parameters the policies actually ran with in this page's run, plus where they come from."""
+    pols = {r[0]: r[4].policy for r in results}
+    tuned, rule = settings_file("tuned"), settings_file("rule")
+    p, r = pols["PRED-MO"], pols["SETUP+PM"]
+
+    def rows(pol, names):
+        return "".join(f'<tr><th>{esc(PARAM_TEXT[n][0])}</th><td>{esc(PARAM_TEXT[n][1].format(getattr(pol, n)))}</td>'
+                       f'<td class="m">{esc(PARAM_TEXT[n][2])}</td></tr>' for n in names)
+
+    score = (f"score = {p.w_due:.3f}·slack + {p.w_setup:.3f}·setup/255 + {p.w_spt:.3f}·proc + "
+             f"{p.w_risk:.3f}·risk  (lowest score wins)")
+    seeds = f"seeds {tuned['train_seeds'][0]}–{tuned['train_seeds'][-1]}"
+    return (f'<div class="cols2"><div><h3>PRED-MO (AI policy)</h3><table class="set">'
+            f'{rows(p, ("w_due", "w_setup", "w_spt", "w_risk", "pm_threshold", "idle_off"))}</table>'
+            f'<p class="m"><code>{esc(score)}</code><br>Tuned by NSGA-II (Optuna): {tuned["trials"]} trials, '
+            f'{tuned["pareto_size"]} Pareto-optimal settings, training {esc(seeds)} at '
+            f'{esc(" + ".join(tuned["train_scenarios"]))} demand. Test seeds 100–199 were never used for tuning.</p></div>'
+            f'<div><h3>SETUP+PM (tuned non-ML rule)</h3><table class="set">'
+            f'{rows(r, ("wear_limit", "fouling_limit"))}</table><p class="m">Grid search on the same training '
+            f'{esc(seeds)} at {esc(" + ".join(rule["train_scenarios"]))} demand. Dispatch: fewest changeover minutes. '
+            f'FCFS, SPT and SETUP repair only after a breakdown and never switch presses off.</p></div></div>')
+
+
+def fmt_p(p: float) -> str:
+    return "p < 0.001" if p < 0.001 else f"p = {p:.3f}"
+
+
+def evidence_panel(sc_name: str) -> str:
+    """Means ± 95 % CI over the 100 held-out seeds, and the paired tests PRED-MO vs SETUP+PM."""
+    try:
+        summ = pd.read_csv(RESULTS / "summary.csv").set_index(["scenario", "policy"])
+        pair = pd.read_csv(RESULTS / "paired_tests.csv")
+    except FileNotFoundError:
+        return "<p class='m'>results/summary.csv not found: run <code>moulding-sim experiments</code> first.</p>"
+    head = "".join(f"<th>{esc(h)}</th>" for _, h, _, _ in EVIDENCE)
+    body = []
+    for pol in summ.xs(sc_name).index:
+        r = summ.loc[(sc_name, pol)]
+        cells = "".join(f'<td>{esc(f.format(r[c]))} <span class="ci">± {r[c + "_ci"] * s:.2g}</span></td>'
+                        for c, _, f, s in EVIDENCE)
+        body.append(f'<tr class="{"hl" if pol == "PRED-MO" else ""}"><th>{esc(pol)}</th>{cells}</tr>')
+    t = pair[(pair.scenario == sc_name) & (pair.baseline == "SETUP+PM")].set_index("kpi")
+    label = {"lead_time_h": "lead time", "on_time_rate": "on-time rate", "kwh_per_1000_good": "energy per good part",
+             "eur_per_1000_good": "energy cost per good part", "maintenance_h": "maintenance time",
+             "escaped_ppm": "escaped defects"}
+    tests = "".join(f'<li>{esc(label[k])}: <b>{t.loc[k, "rel_change_%"]:+.1f} %</b> ({fmt_p(t.loc[k, "p_value"])})</li>'
+                    for k in label)
+    return (f'<table class="kpi"><thead><tr><th>policy</th>{head}</tr></thead><tbody>{"".join(body)}</tbody></table>'
+            f'<p class="m">Mean over seeds 100–199 ± 95 % confidence interval (on time in percentage points). '
+            f'Source: <code>results/summary.csv</code>.</p>'
+            f'<h3>PRED-MO vs SETUP+PM, paired t-test over the same 100 seeds</h3><ul class="pt">{tests}</ul>')
+
+
 def decision_reason(d: dict, w: dict) -> str:
     """Name the weighted score term that separates the chosen order from the runner-up."""
     c = sorted(d["candidates"], key=lambda r: r["score"])
@@ -225,6 +308,13 @@ table{border-collapse:collapse}.kpi{width:100%;font-variant-numeric:tabular-nums
 .sub tr.chosen td{background:var(--card);font-weight:700;color:var(--teal)}
 footer{margin-top:22px;color:var(--muted);font-size:12px}
 body.trace-only .top,body.top-only .bottom{display:none}
+h3{font-size:14px;margin:12px 0 6px}.m{color:var(--muted);font-size:12px}.ci{color:var(--muted);font-size:11px}
+.sw{display:flex;gap:6px;align-items:center;margin:0 0 14px}.sw a{padding:4px 12px;border:1px solid var(--line);border-radius:14px;color:var(--navy);text-decoration:none}
+.sw a.on{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:700}
+.cols2{display:grid;grid-template-columns:1.3fr 1fr;gap:22px}.set td,.set th{padding:4px 10px 4px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.set td{font-variant-numeric:tabular-nums;font-weight:700;color:var(--teal);white-space:nowrap}.pt{margin:4px 0;padding-left:18px}
+.set td.m{font-weight:400;color:var(--muted);white-space:normal}
+body.top-only .mid,body.trace-only .mid,body.mid-only .top,body.mid-only .bottom{display:none}
 """
 
 
@@ -238,7 +328,7 @@ def build_commit() -> str:
     return sha[:7]
 
 
-def render(sc_name: str, seed: int, results, w0: float, w1: float, weights: dict) -> str:
+def render(sc_name: str, seed: int, results, w0: float, w1: float, weights: dict, site: bool = False) -> str:
     f = results[-1][4]
     legend = "".join(f'<span><i style="background:{STATE_COLOR[s]}"></i>{STATE_LABEL[s]}</span>' for s in STATE_COLOR)
     legend += '<span><i style="background:#D64545;border-radius:50%"></i>breakdown marker</span>'
@@ -248,13 +338,19 @@ def render(sc_name: str, seed: int, results, w0: float, w1: float, weights: dict
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>Pfreimd simulation dashboard · {esc(sc_name)} · seed {seed}</title><style>{CSS}</style></head>
 <body><script>if(location.hash)document.body.className=location.hash.slice(1)</script><main>
-<header><h1>Gerresheimer Pfreimd: one simulated run</h1><span class="sub0">scenario <b>{esc(sc_name)}</b> ·
-seed {seed} · KPI window week {w0 / WEEK:.0f}–{w1 / WEEK:.0f} · 12 presses</span></header>
+<header><h1>Gerresheimer Pfreimd simulation dashboard</h1><span class="sub0">scenario <b>{esc(sc_name)}</b>
+({esc(SCENARIO_NOTE.get(sc_name, sc_name))}, an order every {f.sc.interarrival:.0f} min on average) · seed {seed} ·
+KPI window week {w0 / WEEK:.0f}–{w1 / WEEK:.0f} · 12 presses, {results[-1][1]["press_util"]:.0%} moulding under PRED-MO</span></header>
+{nav(sc_name, seed, site)}
 <section class="top">
 <h2>PRED-MO on this run</h2><div class="cards">{cards(results)}</div>
 <h2>All five policies, same orders and failures (common random numbers)</h2>{kpi_table(results)}
 <h2>Press states under PRED-MO</h2><div class="legend">{legend}</div>{gantt_svg(f, w0, w1)}
 <h2>Queues under PRED-MO</h2><div class="legend">{qleg}</div>{line_svg(f.samples, w0, w1)}
+</section>
+<section class="mid">
+<h2>Policy settings used in this run</h2>{settings_panel(results)}
+<h2>Evidence: 100 held-out scenarios ({esc(sc_name)})</h2>{evidence_panel(sc_name)}
 </section>
 <section class="bottom"><div class="cols">
 <div><h2>Decision trace: why PRED-MO picked each order</h2><div class="list">{trace_decisions(f.policy.decisions, weights)}</div></div>
@@ -266,13 +362,13 @@ from commit <code>{esc(build_commit())}</code> on {datetime.now(timezone.utc):%Y
 </main></body></html>"""
 
 
-def build(sc_name: str, seed: int, n_decisions: int = 30) -> str:
+def build(sc_name: str, seed: int, n_decisions: int = 30, site: bool = False) -> str:
     sc = SCENARIOS[sc_name]
     results = run_all(sc, seed, lambda risk, p: TracedPredictive(risk, limit=n_decisions, start=sc.warmup, **p),
                       factory_cls=RecordingFactory)
     pol = results[-1][4].policy
     weights = {k: getattr(pol, k) for k in ("w_due", "w_setup", "w_spt", "w_risk")}
-    return render(sc_name, seed, results, sc.warmup, sc.horizon, weights)
+    return render(sc_name, seed, results, sc.warmup, sc.horizon, weights, site)
 
 
 def main() -> None:
@@ -281,7 +377,15 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=100)
     ap.add_argument("--decisions", type=int, default=30, help="dispatch decisions shown in the trace")
     ap.add_argument("--out", type=Path, default=RESULTS / "dashboard.html")
+    ap.add_argument("--site", type=Path, metavar="DIR",
+                    help="write one linked page per scenario into DIR (index.html = base); ignores --scenario/--out")
     a = ap.parse_args()
+    if a.site:
+        a.site.mkdir(parents=True, exist_ok=True)
+        for sc_name, page in SITE_PAGES.items():
+            (a.site / page).write_text(build(sc_name, a.seed, a.decisions, site=True), encoding="utf-8")
+            print(f"wrote {a.site / page}")
+        return
     a.out.write_text(build(a.scenario, a.seed, a.decisions), encoding="utf-8")
     print(f"wrote {a.out}  (open it in a browser)")
 

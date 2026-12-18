@@ -1,6 +1,6 @@
 """Policy comparison over many randomised scenarios with 95 % confidence intervals.
 
-Each seed is one randomised two-week scenario (orders, sensor noise, repairs). Every policy is
+Each seed is one randomised 12-week scenario (orders, sensor noise, repairs). Every policy is
 run on the same set of scenarios (common random numbers), so differences come from the policy.
 
 Usage: python -m moulding_sim.experiments [--seeds 100-199] [--scenarios base,high] [--tuned results/tuned.json]
@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 from concurrent.futures import ProcessPoolExecutor
+from importlib import resources
 from pathlib import Path
 
 import numpy as np
@@ -19,7 +20,7 @@ from scipy import stats
 
 from .config import SCENARIOS
 from .model import simulate
-from .policies import FCFS, SPT, Predictive, RulePM, SetupAware
+from .policies import FCFS, SPT, Predictive, PriceAware, RulePM, SetupAware
 from .risk import ROOT, RiskModel
 
 RESULTS = ROOT / "results"
@@ -30,6 +31,22 @@ KPIS = ["throughput_uph", "lead_time_h", "on_time_rate", "kwh_per_1000_good", "e
         "mttr_h", "setup_h", "setter_wait_h", "press_util", "availability", "oee"]
 
 _risk: RiskModel | None = None
+
+
+def settings_file(name: str) -> dict:
+    """Tuning output "tuned" (PRED-MO) or "rule" (SETUP+PM): params, training objectives and seeds.
+
+    Reads results/<name>.json; an installed wheel without a results folder uses the copy shipped in
+    the package (tests/test_packaging.py keeps both identical).
+    """
+    p = RESULTS / f"{name}.json"
+    text = p.read_text() if p.exists() else (resources.files(__package__) / "settings" / f"{name}.json").read_text()
+    return json.loads(text)
+
+
+def load_settings(name: str) -> dict:
+    """Tuned parameters only, ready for build_policy."""
+    return settings_file(name)["params"]
 
 
 def _init_worker() -> None:
@@ -49,6 +66,8 @@ def build_policy(spec: dict):
         return SetupAware()
     if name == "SETUP+PM":
         return RulePM(**params)
+    if name == "PRED-MO-P":
+        return PriceAware(_risk or RiskModel(), **params)
     return Predictive(_risk or RiskModel(), name=name, **params)
 
 
@@ -106,16 +125,14 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seeds", type=_seeds, default=TEST_SEEDS)
     ap.add_argument("--scenarios", default=",".join(SCENARIOS))
-    ap.add_argument("--tuned", type=Path, default=RESULTS / "tuned.json")
-    ap.add_argument("--rule", type=Path, default=RESULTS / "rule.json")
+    ap.add_argument("--tuned", type=Path, help="PRED-MO settings (default: results/tuned.json)")
+    ap.add_argument("--rule", type=Path, help="SETUP+PM settings (default: results/rule.json)")
     ap.add_argument("--workers", type=int, default=None)
     a = ap.parse_args()
     specs = [{"name": "FCFS"}, {"name": "SPT"}, {"name": "SETUP"}]
-    for path, name in ((a.rule, "SETUP+PM"), (a.tuned, "PRED-MO")):
-        if path.exists():
-            specs.append({"name": name, **json.loads(path.read_text())["params"]})
-        else:
-            print(f"no {name} parameters at {path}; skipping it")
+    for path, key, name in ((a.rule, "rule", "SETUP+PM"), (a.tuned, "tuned", "PRED-MO")):
+        params = json.loads(path.read_text())["params"] if path else load_settings(key)
+        specs.append({"name": name, **params})
     df = run_grid(specs, a.scenarios.split(","), a.seeds, a.workers)
     RESULTS.mkdir(exist_ok=True)
     df.to_csv(RESULTS / "runs.csv", index=False)

@@ -43,6 +43,10 @@ class PriceClock:
         h = int(h)
         return days * self.cum[-1] + self.cum[h] + self.hourly[h] * m
 
+    def price(self, t: float) -> float:
+        """EUR/MWh in force at minute t."""
+        return float(self.hourly[int(t % DAY // 60)])
+
     def cost_eur(self, kw: float, a: float, b: float) -> float:
         """Cost of drawing `kw` from minute a to b."""
         return kw / 1000 / 60 * (self.integral(b) - self.integral(a))
@@ -179,7 +183,8 @@ class Press(Machine):
 
     def power(self, state: str) -> float:
         p, c = self.f.sc.power, self.cls
-        return {"busy": c.busy_kw, "warmup": p.warmup_frac * c.busy_kw,
+        busy = c.busy_kw * p.press_busy_scale
+        return {"busy": busy, "warmup": p.warmup_frac * busy,
                 "off": p.press_off}.get(state, c.idle_kw)  # idle, setup, wait, down, pm
 
     # ---- moulds and changeovers ----------------------------------------------------------
@@ -265,10 +270,11 @@ class Press(Machine):
             if not cands:
                 self.set_state("idle")
                 wake = st.wake
-                if math.isinf(pol.idle_off):
+                limit = pol.idle_limit(self, env.now)
+                if math.isinf(limit):
                     yield wake
                     continue
-                yield wake | env.timeout(pol.idle_off)
+                yield wake | env.timeout(limit)
                 if not wake.triggered:
                     self.set_state("off")
                     while not any(self.eligible(j) for j in st.queue):

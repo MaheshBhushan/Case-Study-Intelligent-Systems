@@ -15,7 +15,6 @@ Writes results/morris_runs.csv, results/morris.csv and results/morris.md.
 from __future__ import annotations
 
 import argparse
-import json
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
@@ -101,8 +100,7 @@ def main() -> None:
     ap.add_argument("--seeds", type=ex._seeds, default=range(100, 104))
     ap.add_argument("--workers", type=int, default=None)
     a = ap.parse_args()
-    specs = [{"name": "SETUP+PM", **json.loads((ex.RESULTS / "rule.json").read_text())["params"]},
-             {"name": "PRED-MO", **json.loads((ex.RESULTS / "tuned.json").read_text())["params"]}]
+    specs = [{"name": "SETUP+PM", **ex.load_settings("rule")}, {"name": "PRED-MO", **ex.load_settings("tuned")}]
     traj = trajectories(a.trajectories, len(PARAMS))
     pts = traj.reshape(-1, len(PARAMS))
     jobs = [(sp, p, x, s) for p, x in enumerate(pts) for sp in specs for s in a.seeds]

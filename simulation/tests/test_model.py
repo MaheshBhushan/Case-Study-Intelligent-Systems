@@ -6,7 +6,7 @@ import pytest
 
 from moulding_sim.config import DAY, PRODUCTS, SCENARIOS, Scenario
 from moulding_sim.model import Factory, PriceClock, make_jobs, simulate
-from moulding_sim.policies import FCFS, SPT, Policy, Predictive, RulePM, SetupAware
+from moulding_sim.policies import FCFS, SPT, Policy, Predictive, PriceAware, RulePM, SetupAware
 
 BASE = SCENARIOS["base"]
 P = {p.name: p for p in PRODUCTS}
@@ -153,6 +153,7 @@ def test_price_clock_charges_by_hour_of_day_across_midnight():
     a = 2 * DAY + 23.5 * 60
     assert clock.cost_eur(1000.0, a, a + 120) == pytest.approx(0.5 * 23 + 0 + 0.5 * 1)
     assert clock.cost_eur(1000.0, 5 * DAY, 6 * DAY) == pytest.approx(sum(prices))
+    assert clock.price(a) == 23.0 and clock.price(3 * DAY + 5) == 0.0
 
 
 # ---- inspection ------------------------------------------------------------------------------
@@ -235,6 +236,18 @@ def test_predictive_due_weight_and_pm_threshold():
     assert pol.select(q, m, 0.0) is q[1]
     assert not pol.wants_pm(m, q[1])
     assert Predictive(ConstRisk(0.6), pm_threshold=0.5).wants_pm(m, q[1])
+
+
+def test_price_aware_policy_acts_only_in_peak_hours():
+    m = moulder()
+    job = job_for(m.f, "pen_body")
+    pol = PriceAware(ConstRisk(0.4), idle_off=30.0, pm_threshold=0.5, pm_early=0.7)  # 0.35 <= risk < 0.5
+    assert pol.idle_limit(m, m.f.env.now) == 30.0  # 00:00, 85 EUR/MWh
+    assert not pol.wants_pm(m, job)
+    m.f.env.run(until=18 * 60)  # 18:00, 160 EUR/MWh
+    assert pol.idle_limit(m, m.f.env.now) == 0.0
+    assert pol.wants_pm(m, job)
+    assert not PriceAware(ConstRisk(0.3), pm_threshold=0.5).wants_pm(m, job)  # below 70 % of the threshold
 
 
 def test_baselines_never_shut_down_or_do_pm():

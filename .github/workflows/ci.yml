@@ -16,3 +16,20 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked
       - run: uv run pytest -q
+
+  package:
+    # Build the wheel and run the installed CLI outside the source tree, as a user would.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: simulation/dist/
+      - name: Install the wheel into a clean venv and run the demo
+        run: |
+          uv venv /tmp/venv --python 3.12
+          VIRTUAL_ENV=/tmp/venv uv pip install dist/*.whl
+          cd /tmp && /tmp/venv/bin/moulding-sim --version && /tmp/venv/bin/moulding-sim demo --trace 1

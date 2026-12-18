@@ -10,12 +10,11 @@ terms, so the weighted multi-objective rule can be explained on real numbers.
 from __future__ import annotations
 
 import argparse
-import json
 import time
 from collections import Counter
 
 from .config import FAILURE_LABEL, SCENARIOS
-from .experiments import RESULTS, build_policy
+from .experiments import build_policy, load_settings
 from .model import Factory
 from .policies import Predictive
 
@@ -72,8 +71,7 @@ def run_all(sc, seed: int, predmo=None, factory_cls=Factory) -> list[tuple]:
     `predmo(risk_model, tuned_params)` builds the PRED-MO policy, e.g. a TracedPredictive.
     Returns [(name, kpis, failure-mode Counter, run seconds, factory)].
     """
-    rule = json.loads((RESULTS / "rule.json").read_text())["params"]
-    tuned = json.loads((RESULTS / "tuned.json").read_text())["params"]
+    rule, tuned = load_settings("rule"), load_settings("tuned")
     specs = [{"name": "FCFS"}, {"name": "SPT"}, {"name": "SETUP"}, {"name": "SETUP+PM", **rule},
              {"name": "PRED-MO", **tuned}]
     out = []
@@ -96,7 +94,7 @@ def main() -> None:
     ap.add_argument("--trace", type=int, default=0)
     a = ap.parse_args()
     sc = SCENARIOS[a.scenario]
-    tuned = json.loads((RESULTS / "tuned.json").read_text())["params"]
+    tuned = load_settings("tuned")
     print(f"Scenario '{a.scenario}', seed {a.seed}: orders every {sc.interarrival:.0f} min on average, "
           f"KPIs from week {sc.warmup / 10080:.0f} to week {sc.horizon / 10080:.0f}.")
     print("PRED-MO tuned settings: " + ", ".join(f"{k}={v:.3g}" for k, v in tuned.items()))

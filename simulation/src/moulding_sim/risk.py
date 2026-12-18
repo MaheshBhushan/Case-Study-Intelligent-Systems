@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import os
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -14,7 +15,10 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import classification_report, roc_auc_score
 from sklearn.model_selection import train_test_split
 
-ROOT = Path(__file__).resolve().parents[2]
+_CHECKOUT = Path(__file__).resolve().parents[2]
+# Source checkout: the simulation/ folder. Installed wheel: $MOULDING_SIM_HOME, else the working directory.
+ROOT = Path(os.environ.get("MOULDING_SIM_HOME")
+            or (_CHECKOUT if (_CHECKOUT / "pyproject.toml").exists() else Path.cwd()))
 DATA = ROOT / "data" / "ai4i2020.csv"
 MODEL = ROOT / "models" / "risk_rf.joblib"
 AI4I_URL = "https://archive.ics.uci.edu/static/public/601/ai4i+2020+predictive+maintenance+dataset.zip"

@@ -24,6 +24,10 @@ class Policy:
     def wants_pm(self, m: Machine, job: Job) -> bool:
         return False
 
+    def idle_limit(self, m: Machine, now: float) -> float:
+        """Minutes an idle press waits for work before it switches off."""
+        return self.idle_off
+
 
 class FCFS(Policy):
     name = "FCFS"
@@ -101,3 +105,26 @@ class Predictive(Policy):
 
     def wants_pm(self, m, job):
         return self.risks(m, [job])[0] >= self.pm_threshold
+
+
+@dataclass
+class PriceAware(Predictive):
+    """PRED-MO plus price-aware timing (not tuned; tuned PRED-MO settings are reused).
+
+    In peak-price hours (price >= peak_price) an idle press switches off at once, and PM is brought
+    forward when risk >= pm_early * pm_threshold, so planned stops fall into expensive hours.
+    """
+
+    peak_price: float = 120.0  # EUR/MWh; 07:00-09:00 and 16:00-21:00 in the default PRICE_PROFILE
+    pm_early: float = 0.7
+    name: str = "PRED-MO-P"
+
+    def peak(self, m: Machine, now: float) -> bool:
+        return m.f.prices.price(now) >= self.peak_price
+
+    def idle_limit(self, m, now):
+        return 0.0 if self.peak(m, now) else self.idle_off
+
+    def wants_pm(self, m, job):
+        r = self.risks(m, [job])[0]
+        return r >= self.pm_threshold or (self.peak(m, m.f.env.now) and r >= self.pm_early * self.pm_threshold)

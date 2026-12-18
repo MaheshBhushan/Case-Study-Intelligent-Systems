@@ -11,7 +11,6 @@ Writes results/sensitivity_runs.csv, results/sensitivity.csv and results/sensiti
 from __future__ import annotations
 
 import argparse
-import json
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 
@@ -107,8 +106,8 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=None)
     a = ap.parse_args()
     specs = [{"name": "FCFS"},
-             {"name": "SETUP+PM", **json.loads((ex.RESULTS / "rule.json").read_text())["params"]},
-             {"name": "PRED-MO", **json.loads((ex.RESULTS / "tuned.json").read_text())["params"]}]
+             {"name": "SETUP+PM", **ex.load_settings("rule")},
+             {"name": "PRED-MO", **ex.load_settings("tuned")}]
     df = run(specs, a.seeds, a.workers)
     df.to_csv(ex.RESULTS / "sensitivity_runs.csv", index=False)
     t = paired(df)
