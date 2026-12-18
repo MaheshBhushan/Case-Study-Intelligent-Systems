@@ -35,15 +35,17 @@ This model uses the Gerresheimer site in Pfreimd as a public reference case. It 
 git clone https://github.com/MaheshBhushan/Case-Study-Intelligent-Systems.git
 cd Case-Study-Intelligent-Systems/simulation
 uv sync --locked                           # Python 3.12, versions pinned in uv.lock
-uv run pytest -q                           # 37 tests
-uv run python -m moulding_sim.demo --trace 2   # one scenario, 5 policies, dispatch trace (<30 s)
-uv run python -m moulding_sim.dashboard    # same run as one HTML page -> results/dashboard.html
-uv run python -m moulding_sim.experiments  # 100 held-out scenarios -> results/summary.md
+uv run pytest -q                           # 41 tests
+uv run moulding-sim demo --trace 2         # one scenario, five policies, dispatch trace
+uv run moulding-sim dashboard --site site  # the four pages of the live dashboard -> site/
+uv run moulding-sim experiments            # 100 held-out scenarios -> results/summary.md
 ```
+
+Or install only the command-line tool: `uv tool install "git+https://github.com/MaheshBhushan/Case-Study-Intelligent-Systems#subdirectory=simulation"`. [RUN.md](RUN.md) lists every command, what it writes, and how to check the numbers.
 
 `experiments` reads the committed `results/tuned.json` and `results/rule.json`. It trains the risk model on first use, which downloads AI4I 2020 into `data/` and caches the model in `models/`. Options: `--seeds 100-199 --scenarios base,high --workers 8`.
 
-`dashboard` runs the same scenario as `demo` and writes one offline HTML page: KPI cards, the five-policy table, a Gantt of all press states, queue lengths, a decision trace and a list of breakdowns and PM stops. Options: `--scenario high --seed 123 --decisions 30 --out FILE`.
+`dashboard` runs the same scenario as `demo` and writes one offline HTML page: KPI cards, the five-policy table, a Gantt of all press states, queue lengths, the tuned settings the run used, the 100-seed results for the scenario, a decision trace and a list of breakdowns and PM stops. Options: `--scenario high --seed 123 --decisions 30 --out FILE`, or `--site DIR` for one linked page per scenario.
 
 <details>
 <summary>Re-tune from scratch (~30 min on 8 cores)</summary>
@@ -74,7 +76,7 @@ flowchart LR
 | Energy | Power by drive type and state, plus a fixed 120 kW clean-room HVAC load. Reported as kWh and as EUR per 1,000 good parts, priced with an hourly day-ahead profile (`PRICE_PROFILE` in `config.py`, 70–160 EUR/MWh) |
 | Quality | Defect rate rises with screw wear. The camera misses 2 % of defects and falsely rejects 0.3 % of good parts. QA release hold has a mean of 48 h |
 
-Each seed is one randomised scenario, and every policy runs on the same seeds (common random numbers). Orders are released for 12 weeks, and KPIs are measured from week 3 to week 12. There are four scenarios: `low`, `base` and `high` demand (about 67 / 77 / 87 % press utilisation), and `harsh` (faster wear at base demand).
+Each seed is one randomised scenario, and every policy runs on the same seeds (common random numbers). Orders are released for 12 weeks, and KPIs are measured from week 3 to week 12. There are four scenarios: `low`, `base` and `high` demand (presses moulding 69 / 80 / 89 % of the time), and `harsh` (faster wear at base demand).
 
 ## Policies
 
@@ -86,7 +88,20 @@ Each seed is one randomised scenario, and every policy runs on the same seeds (c
 | SETUP+PM | Fewest changeover minutes | PM when screw wear passes `wear_limit` (tuned non-ML rule) |
 | PRED-MO | Weighted score of due-date slack, setup time, processing time and risk; shuts presses down after `idle_off` min idle | PM when predicted risk ≥ `pm_threshold` |
 
-`SETUP+PM` and `PRED-MO` were both tuned on the same training scenarios: seeds 0–2 at `base` and `high` demand. Engineered features (ΔT, power, strain) raise the risk model's held-out F1 on AI4I from 0.69 to 0.88 (ROC-AUC 0.97).
+`SETUP+PM` and `PRED-MO` were both tuned on the same training scenarios: seeds 0–2 at `base` and `high` demand. Engineered features (ΔT, power, strain) raise the risk model's held-out F1 on AI4I from 0.68 to 0.88 (ROC-AUC 0.97).
+
+The tuned settings ([`results/tuned.json`](results/tuned.json)) are the Pareto point closest to the ideal after NSGA-II ran 12 generations × 16 = 192 trials (16 Pareto-optimal settings):
+
+| Setting | Value | Meaning |
+|---|---|---|
+| `w_due` | 0.202 | weight on due-date slack (days) |
+| `w_setup` | 1.091 | weight on changeover time (minutes / 255) |
+| `w_spt` | 1.479 | weight on processing time (days) |
+| `w_risk` | 0.196 | weight on predicted failure risk |
+| `pm_threshold` | 0.068 | PM before a shift when predicted failure risk ≥ this value |
+| `idle_off` | 27.0 min | an idle press switches off after this time |
+
+`SETUP+PM` uses `wear_limit` = 180 and `fouling_limit` = 99.0 ([`results/rule.json`](results/rule.json)), the grid point with the least maintenance time.
 
 ## Results
 
@@ -107,12 +122,20 @@ These are means over 100 held-out scenarios (seeds 100–199) that no policy saw
 `±` is the 95 % confidence interval. All policies and scenarios are in [`results/summary.md`](results/summary.md).
 
 What the paired tests show ([`paired_tests.csv`](results/paired_tests.csv)):
-- **Preventive maintenance of any kind beats reactive repair.** It cuts maintenance time by 35–40 %.
-- **PRED-MO and the wear rule need the same maintenance time.** The difference is −4 % to +0.5 %, significant only at base demand (p = 0.013).
-- **PRED-MO wins on the other KPIs** against the wear rule, with p < 0.003 for each: lead time is 0.6–5 % shorter, energy per good part is 1.4–5.8 % lower and escaped defects are 1.6–2.8 % lower.
+- **Preventive maintenance of any kind beats reactive repair.** It cuts maintenance time by 36–40 %.
+- **PRED-MO and the wear rule need about the same maintenance time.** The difference is −3.8 % to +0.5 %, significant only at base demand (p = 0.013).
+- **PRED-MO wins on the other KPIs** against the wear rule, with p ≤ 0.002 for each: lead time is 0.6–5.1 % shorter, energy per good part is 1.4–5.8 % lower and escaped defects are 1.6–2.8 % lower.
 - **The wear rule has slightly higher OEE** (0.838 vs 0.831 at base demand), because it makes fewer planned stops.
 
-The ablation at base demand ([`ablation_summary.csv`](results/ablation_summary.csv)) shows where the gains come from. The ML trigger prevents about 35 % more breakdowns than the wear rule, but it needs about 70 % more planned stops. As a result, it changes the kind of downtime, not the amount. Adding risk to the dispatch score has no effect. The delivery and energy gains come from the tuned dispatch weights and the idle shutdown.
+The ablation at base demand (`moulding-sim ablation`, [`ablation_summary.csv`](results/ablation_summary.csv)) shows where the gains come from. With the risk model deciding PM, PRED-MO has 35 % fewer breakdowns than with the wear rule deciding PM, but 72 % more planned stops. As a result, it changes the kind of downtime, not the amount. Adding risk to the dispatch score has no measurable effect. The delivery and energy gains come from the tuned dispatch weights and the idle shutdown.
+
+### Price-aware timing
+
+`moulding-sim price-aware` adds two untuned rules to PRED-MO for peak-price hours (≥ 120 EUR/MWh, 07–09 h and 16–21 h): an idle press switches off at once, and PM is brought forward when the risk reaches 70 % of the threshold. On the same 100 seeds at base demand ([`results/price_aware.md`](results/price_aware.md)) PRED-MO-P pays a 0.20 % lower average price, but its energy cost does not fall significantly (+0.21 %, p = 0.063), and it needs 19.90 % more maintenance time. PRED-MO stays the recommended policy.
+
+### Datasheet press power
+
+[`docs/PARAMETER_SOURCES.md`](docs/PARAMETER_SOURCES.md) checks 27 model parameters against public datasheets and literature: 9 are consistent, 6 high, 1 low, and 11 have no public source. The largest gap is busy press power: measured averages are about half of the model's 14 / 24 / 38 kW. `moulding-sim datasheet` re-runs base demand at 7 / 12 / 19 kW on the 100 held-out seeds ([`results/datasheet.md`](results/datasheet.md)). PRED-MO keeps every advantage over the wear rule, and its energy advantage grows from −3.0 % to −4.8 %. Lead time and maintenance time do not change, because power does not affect any decision.
 
 ### Sensitivity
 
@@ -120,33 +143,40 @@ The ablation at base demand ([`ablation_summary.csv`](results/ablation_summary.c
 
 - PRED-MO has shorter lead time and lower energy than the wear rule at all 21 levels (lead time −0.5 % to −4.2 %, energy −2.4 % to −5.6 %). Every case is significant except lead time at low demand.
 - Maintenance time depends on the assumptions. PRED-MO needs more maintenance than the wear rule when repairs are short (×0.5, +8.9 %) or PM takes 240 min (+8.6 %). It needs less when repairs are long (×1.5, −6.2 %) or PM takes 60 min (−12.7 %).
-- PRED-MO lets more defects escape only at high wear (+2.2 %). Its OEE is about 1 % lower at every level.
+- PRED-MO lets more defects escape only at high wear (+2.2 %). Its OEE is 0.7–1.1 % lower at every level.
 
 This analysis is one-at-a-time, so it does not test interactions between parameters. `uv run python -m moulding_sim.morris` adds a Morris elementary-effects screening over all 10 parameters at once ([`results/morris.md`](results/morris.md)).
 
 ## Limitations
 
 - There is no real plant data. AI4I 2020 is a milling dataset, used here as a stand-in failure signal.
-- Press power, crew sizes, repair times and lot sizes are assumptions. The one-at-a-time sensitivity analysis covers most of them, but not lot sizes or press power.
-- HVAC is modelled as a fixed load, so energy differences at plant level stay small. The time-of-day price profile is stylised, and no policy plans around prices yet.
+- Press power, crew sizes, repair times and lot sizes are assumptions. The sensitivity analysis covers most of them and the datasheet run covers press power, but nothing covers lot sizes.
+- HVAC is modelled as a fixed load, so energy differences at plant level stay small. The time-of-day price profile is stylised, and the price-aware rules were not tuned.
 - Assembly is one processing step per lot, not a multi-part bill of materials.
 
 ## Repository structure
 
 ```
 src/moulding_sim/
+  cli.py          the moulding-sim command: one subcommand per module below
   config.py       plant, presses, moulds, products, crews, scenarios
   model.py        SimPy plant: moulds, crews, failures, energy, inspection, QA, KPIs
-  policies.py     FCFS, SPT, SETUP, SETUP+PM, PRED-MO
+  policies.py     FCFS, SPT, SETUP, SETUP+PM, PRED-MO, price-aware PRED-MO-P
   risk.py         AI4I download, features, Random Forest, fast tree evaluation
   experiments.py  replications, confidence intervals, paired tests
   optimize.py     rule grid search, NSGA-II tuning, Pareto front
   sensitivity.py  one-at-a-time sensitivity of the assumed parameters
   morris.py       Morris elementary-effects screening (interactions)
+  ablation.py     PRED-MO without PM, without risk in dispatch, or with the wear rule's PM
+  price_aware.py  PRED-MO vs price-aware PRED-MO-P
+  datasheet.py    base demand with datasheet press power (issue #9)
   demo.py         live demo: one scenario, all policies, dispatch trace
-  dashboard.py    HTML dashboard of one run: KPI table, press Gantt, queues, decision trace
-tests/            CRN, flow, moulds/setups, night shift, energy, camera, QA hold, AI4I rules, policies
-results/          tuned parameters, Pareto front, summaries, paired tests, ablation
+  dashboard.py    HTML dashboard: one page per scenario with run, settings, evidence and decision trace
+  settings/       copy of results/tuned.json and rule.json shipped in the wheel
+docs/             parameter sources (datasheet check of issue #9)
+tests/            CRN, flow, moulds/setups, night shift, energy, camera, QA hold, AI4I rules, policies, packaging
+results/          tuned parameters, Pareto front, summaries, paired tests, ablation, price-aware, datasheet
+RUN.md            run instructions
 ```
 
 ## Team

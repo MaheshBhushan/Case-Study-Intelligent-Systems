@@ -11,10 +11,14 @@ packaging. The KPIs are lead time, energy, maintenance/downtime and scrap.
 
 **Live dashboard: [pfreimd-dashboard.vercel.app](https://pfreimd-dashboard.vercel.app)**
 
-The dashboard shows one 12-week run (base scenario, seed 100): KPIs of all five policies, the state of
-every press over time, queue lengths, and a trace of why PRED-MO picked each order. Vercel rebuilds it
-from `main` on every push, so it always shows the results of the current code and parameters. The page
-footer names the commit it was built from.
+The dashboard has one page per scenario (low, base, high and harsh demand). Each page shows one 12-week run
+(seed 100) of all five policies, the state of every press over time, queue lengths and a trace of why
+PRED-MO picked each order. It also lists the tuned weights the run used and the results over the 100
+held-out seeds for that scenario. Vercel rebuilds it from `main` on every push, so it always shows the
+current code and parameters. The page footer names the commit it was built from.
+
+**Run it:** [simulation/RUN.md](simulation/RUN.md) (hosted, installed command-line tool, or from a clone).
+**Release v1.0.0** with the wheel and the demo video: [releases](https://github.com/MaheshBhushan/Case-Study-Intelligent-Systems/releases/tag/v1.0.0).
 
 ## Architecture
 
@@ -52,30 +56,35 @@ flowchart LR
 | `Presentation_Gerresheimer_Pfreimd.pptx` | Phase 1 concept presentation |
 | `Progress_Presentation_Gerresheimer_Pfreimd.pptx` | Phase 2 progress presentation (Phase 1 → Phase 2) |
 | `Progress_Presentation_Phase3_Gerresheimer_Pfreimd.pptx` (+ `.pdf`) | Phase 3 presentation (24 Nov): methodology, how PRED-MO works, sensitivity analysis, tests/CI, issues board. Rebuild with `tools/build_phase3_deck.py` |
-| `simulation/` | SimPy model, AI4I 2020 failure-risk model, Optuna NSGA-II tuning, experiments, dashboard, tests ([details](simulation/README.md)) |
-| `vercel.json` | Vercel build of the live dashboard: installs `uv`, runs `moulding_sim.dashboard`, serves `public/index.html` |
-| `tools/` | Scripts that build the presentation decks |
+| `Presentation_8Dec_Gerresheimer_Pfreimd.pptx` | 8 Dec presentation: code structure, algorithms, live demo, dashboard |
+| `Presentation_22Dec_Gerresheimer_Pfreimd.pptx` (+ `.pdf`) | 22 Dec presentation: demo video, run instructions, packaging status, final results. Rebuild with `tools/build_22dec_deck.py` |
+| `simulation/` | SimPy model, AI4I 2020 failure-risk model, Optuna NSGA-II tuning, experiments, dashboard, tests ([details](simulation/README.md), [run instructions](simulation/RUN.md), [parameter sources](simulation/docs/PARAMETER_SOURCES.md)) |
+| `vercel.json` | Vercel build of the live dashboard: installs `uv`, builds the four scenario pages, serves `public/` |
+| `tools/` | Deck builders, `claims.py` (every presented number, computed from `simulation/results/`) and `verify_numbers.py` (checks code → results → slides, READMEs and dashboard) |
 
 ## Status
 
-The simulation is at **model v2**. It has:
+The simulation is at **model v2**, packaged as `moulding-sim` 1.0.0. It has:
 - 12 presses in 3 tonnage classes and 8 moulds with limited copies;
 - campaign lots, setter and maintenance crews, and press failure modes;
 - energy by press drive type, OEE, camera inspection errors and GMP QA release;
-- a non-ML maintenance-rule baseline;
-- energy cost under a time-of-day electricity price profile;
+- a non-ML maintenance-rule baseline and an ablation of PRED-MO's parts;
+- energy cost under a time-of-day electricity price profile, and a price-aware PRED-MO variant;
 - a one-at-a-time sensitivity analysis and a Morris screening on 10 assumed parameters;
-- a live demo with a decision trace (`python -m moulding_sim.demo --trace 2`);
-- a dashboard for one run: KPIs of all policies, press Gantt, queues and a decision trace (`python -m moulding_sim.dashboard`), deployed live on every push.
+- a check of 27 parameters against public datasheets and literature, with a re-run at datasheet press power;
+- a live demo with a decision trace and a dashboard with four scenario pages, deployed live on every push;
+- one command-line tool, `moulding-sim`, built as a wheel and installed into a clean environment in CI.
+
+Main result over the 100 held-out seeds at base demand, PRED-MO against the tuned non-ML wear rule: lead time
+−2.5 %, energy per good part −3.0 %, maintenance time −3.8 % (p = 0.013), all from paired t-tests. Details and
+every scenario: [simulation/README.md](simulation/README.md#results).
 
 Still open (tracked on the [issues board](https://github.com/MaheshBhushan/Case-Study-Intelligent-Systems/issues)):
-- the demo video and run instructions (#8);
-- rough real figures from Gerresheimer or press datasheets (#9);
 - the final report and presentation (#10).
 
 All plant parameters are synthetic and literature-based; Gerresheimer publishes no operational data.
 
 ```bash
-cd simulation && uv sync && uv run pytest -q
-uv run python -m moulding_sim.dashboard   # writes results/dashboard.html, the same page as the live site
+cd simulation && uv sync --locked && uv run pytest -q
+uv run moulding-sim dashboard --site site   # the four pages of the live site
 ```
