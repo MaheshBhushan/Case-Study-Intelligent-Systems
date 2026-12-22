@@ -1,7 +1,7 @@
-"""Build the 22 Dec deck (demo video, run instructions, packaging status, final results) in the house style.
+"""Build the 22 Dec deck (run instructions, packaging status, final results) in the house style.
 
 Usage (from simulation/, so the package and its results are importable):
-  uv run --with python-pptx --with matplotlib python ../tools/build_22dec_deck.py OUT.pptx SITE_DIR VIDEO.mp4
+  uv run --with python-pptx --with matplotlib python ../tools/build_22dec_deck.py OUT.pptx SITE_DIR
 SITE_DIR holds the dashboard pages from `moulding-sim dashboard --site SITE_DIR`. Every number on the slides
 comes from tools/claims.py; tools/verify_numbers.py checks the saved deck against it.
 """
@@ -35,9 +35,9 @@ TEAL, NAVY, MUTED, LINE, CARD, WHITE = (RGBColor(0, 125, 131), RGBColor(24, 43, 
                                          RGBColor(0xDE, 0xE6, 0xEE), RGBColor(0xEF, 0xF5, 0xF8), RGBColor(255, 255, 255))
 HEX = {"teal": "#007D83", "navy": "#182B4B", "muted": "#5E6B7E", "line": "#DEE6EE", "amber": "#E0A100"}
 IN = 914400
-DATE = "22 DEC 2026  |  DEMO VIDEO, RUN INSTRUCTIONS & PACKAGING"
+DATE = "22 DEC 2026  |  RUN INSTRUCTIONS, PACKAGING & RESULTS"
 
-out, site, video = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+out, site = Path(sys.argv[1]), Path(sys.argv[2])
 prs = Presentation()
 prs.slide_width, prs.slide_height = Emu(12192000), Emu(6858000)
 BLANK = prs.slide_layouts[6]
@@ -133,13 +133,6 @@ def shot(page: str, view: str, height: int) -> io.BytesIO:
         return io.BytesIO(png.read_bytes())
 
 
-def duration() -> str:
-    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(video)],
-                       capture_output=True, text=True, check=True)
-    sec = round(float(r.stdout))
-    return f"{sec // 60}:{sec % 60:02d}"
-
-
 plt.rcParams.update({"font.family": ["Noto Sans", "DejaVu Sans"], "font.size": 9,
                      "axes.edgecolor": HEX["muted"], "axes.labelcolor": HEX["navy"],
                      "xtick.color": HEX["navy"], "ytick.color": HEX["navy"], "axes.unicode_minus": True})
@@ -149,10 +142,10 @@ s = prs.slides.add_slide(BLANK); n_slide += 1
 box(s, 0.62, 0.55, 0.09, 1.0, TEAL)
 text(s, 0.85, 0.5, 9.5, 1.2, ["AI-Driven Multi-Objective Optimization", "of a Medical Injection-Moulding Line"], 30, NAVY, True)
 s.shapes.add_picture(io.BytesIO(LOGO), Emu(9966960), Emu(274320), height=Emu(415777))
-text(s, 0.85, 2.0, 11, 0.4, "Demo video, run instructions and packaging status, with the final results", 18, MUTED)
+text(s, 0.85, 2.0, 11, 0.4, "Run instructions and packaging status, with the final results", 18, MUTED)
 text(s, 0.85, 2.45, 11, 0.4, "Simulated case study: Gerresheimer medical-plastics plant, Pfreimd (Bavaria)", 15, TEAL, True)
-for i, (h, b) in enumerate([("✓  DEMO VIDEO", f"{duration()} min, recorded from real runs"),
-                            ("✓  RUN INSTRUCTIONS", "Online, installed CLI or from a clone"),
+for i, (h, b) in enumerate([("✓  RUN INSTRUCTIONS", "Online, installed CLI or from a clone"),
+                            ("✓  LIVE DASHBOARD", "Scenario pages, rebuilt from main on every push"),
                             ("✓  PACKAGE v1.0.0", f"Wheel + CLI, built in CI; {C['n_tests']} tests green")]):
     card(s, 0.85 + i * 3.85, 3.05, 3.6, 1.35, h, b)
 text(s, 0.85, 4.85, 11, 0.4, "MDM2 Case Study: Intelligent Systems in Production  |  22 Dec 2026", 15, TEAL, True)
@@ -166,7 +159,7 @@ table(s, 0.75, 1.45, 6.9, [
     ["20 Oct", "Proposal and concept", "done"],
     ["24 Nov", "Methodology, sensitivity, tests, issues board", "done"],
     ["8 Dec", "Live code session, dashboard, Morris", "done"],
-    ["22 Dec", "Demo video, run instructions, packaging", "today"],
+    ["22 Dec", "Run instructions, packaging, final results", "today"],
     ["12 Jan", "Final report (IEEE) and presentation", "next"],
 ], [1.4, 4.3, 1.2], 12, 0.42, bold_rows=(4,))
 text(s, 0.75, 4.2, 6.9, 0.35, "The question", 15, TEAL, True)
@@ -213,7 +206,7 @@ table(s, 0.75, 1.45, 11.85, [
     ["Tests", "done", f"{C['n_tests']} tests on GitHub Actions on every push and pull request"],
     ["Tuned settings in the wheel", "done", "results/tuned.json and rule.json ship inside the package (tested equal)"],
     ["Hosted dashboard", "done", "Vercel builds the four scenario pages from main on every push"],
-    ["Release v1.0.0", "done", "GitHub release with the wheel, the source archive and the demo video"],
+    ["Release v1.0.0", "done", "GitHub release with the wheel and the source archive"],
     ["Number check", "done", "tools/verify_numbers.py: reproduces runs, recomputes statistics, checks every number"],
 ], [3.4, 1.0, 7.45], 12, 0.5)
 
@@ -372,7 +365,7 @@ text(s, 0.85, 1.95, 11, 1.0, "Thank you. Questions?", 36, NAVY, True)
 s.shapes.add_picture(io.BytesIO(LOGO), Emu(9966960), Emu(274320), height=Emu(415777))
 link(s, 0.85, 3.4, 11, f"Code: {REPO}", REPO, 16)
 link(s, 0.85, 3.9, 11, f"Dashboard: {DASH_URL}", DASH_URL, 16)
-link(s, 0.85, 4.4, 11, "Release v1.0.0 with the demo video and the wheel", RELEASE, 16)
+link(s, 0.85, 4.4, 11, "Release v1.0.0 with the wheel", RELEASE, 16)
 text(s, 0.85, 5.3, 11, 0.6, "Kuriakose Vettikattil Raju (Team Lead)  •  Mahesh Koduri  •  Saurabhkumar Mahant", 13, MUTED)
 
 prs.save(out)

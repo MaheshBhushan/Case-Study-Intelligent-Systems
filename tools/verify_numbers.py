@@ -13,7 +13,7 @@
    results files, and the live site must equal the fresh build apart from the footer.
 
 Usage (from simulation/):
-  uv run --with python-pptx python ../tools/verify_numbers.py [--deck PPTX] [--video MP4] [--live URL] [--quick]
+  uv run --with python-pptx python ../tools/verify_numbers.py [--deck PPTX] [--live URL] [--quick]
 Exit code 0 only if every check passes. A plain-text report goes to stdout.
 """
 from __future__ import annotations
@@ -241,9 +241,9 @@ STRUCTURAL = {
 }
 
 
-def doc_tokens_check(name: str, parts: list[tuple[str, str]], extra: dict[str, str] | None = None) -> None:
+def doc_tokens_check(name: str, parts: list[tuple[str, str]]) -> None:
     """parts: (location, text). Every number must be a claim or structural."""
-    a = {**allowed(), **{k: "structural: " + v for k, v in STRUCTURAL.items()}, **(extra or {})}
+    a = {**allowed(), **{k: "structural: " + v for k, v in STRUCTURAL.items()}}
     bad = []
     for loc, txt in parts:
         for t in tokens(txt):
@@ -376,7 +376,6 @@ def dashboard(site: Path, live: str | None) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--deck", type=Path)
-    ap.add_argument("--video", type=Path, help="demo video, to allow its duration on the title slide")
     ap.add_argument("--live", help="dashboard URL to compare with a fresh build")
     ap.add_argument("--quick", action="store_true", help="fewer reproduced runs")
     a = ap.parse_args()
@@ -385,14 +384,8 @@ def main() -> None:
     print("\n3  Every number in the documents comes from claims.py")
     rm = risk_metrics()
     print(f"     (risk model: F1 {rm['f1_eng']:.3f} with features, {rm['f1_raw']:.3f} without, AUC {rm['auc_eng']:.3f})")
-    extra = {}
-    if a.video:
-        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
-                            str(a.video)], capture_output=True, text=True, check=True)
-        sec = round(float(r.stdout))
-        extra = {str(sec // 60): "video minutes", f"{sec % 60:02d}": "video seconds"}
     if a.deck:
-        doc_tokens_check(a.deck.name, deck_parts(a.deck), extra)
+        doc_tokens_check(a.deck.name, deck_parts(a.deck))
     for md in (WS / "README.md", SIM / "README.md", SIM / "RUN.md"):
         if md.exists():
             doc_tokens_check(str(md.relative_to(WS)), md_parts(md))
