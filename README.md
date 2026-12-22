@@ -57,7 +57,7 @@ flowchart LR
 | `Progress_Presentation_Gerresheimer_Pfreimd.pptx` | Phase 2 progress presentation (Phase 1 → Phase 2) |
 | `Progress_Presentation_Phase3_Gerresheimer_Pfreimd.pptx` (+ `.pdf`) | Phase 3 presentation (24 Nov): methodology, how PRED-MO works, sensitivity analysis, tests/CI, issues board. Rebuild with `tools/build_phase3_deck.py` |
 | `Presentation_8Dec_Gerresheimer_Pfreimd.pptx` | 8 Dec presentation: code structure, algorithms, live demo, dashboard |
-| `Presentation_22Dec_Gerresheimer_Pfreimd.pptx` (+ `.pdf`) | 22 Dec presentation: demo video, run instructions, packaging status, final results. Rebuild with `tools/build_22dec_deck.py` |
+| `Presentation_22Dec_Gerresheimer_Pfreimd.pptx` (+ `.pdf`) | 22 Dec presentation: run instructions, packaging status, final results (the demo video is on the v1.0.0 release). Rebuild with `tools/build_22dec_deck.py` |
 | `simulation/` | SimPy model, AI4I 2020 failure-risk model, Optuna NSGA-II tuning, experiments, dashboard, tests ([details](simulation/README.md), [run instructions](simulation/RUN.md), [parameter sources](simulation/docs/PARAMETER_SOURCES.md)) |
 | `vercel.json` | Vercel build of the live dashboard: installs `uv`, builds the four scenario pages, serves `public/` |
 | `tools/` | Deck builders, `claims.py` (every presented number, computed from `simulation/results/`) and `verify_numbers.py` (checks code → results → slides, READMEs and dashboard) |

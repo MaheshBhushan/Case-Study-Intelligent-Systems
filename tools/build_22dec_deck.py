@@ -133,15 +133,6 @@ def shot(page: str, view: str, height: int) -> io.BytesIO:
         return io.BytesIO(png.read_bytes())
 
 
-def poster() -> io.BytesIO:
-    """First frame after the title card, as the video's poster image."""
-    with tempfile.TemporaryDirectory() as tmp:
-        png = Path(tmp) / "poster.png"
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "1", "-i", str(video), "-frames:v", "1", str(png)],
-                       check=True)
-        return io.BytesIO(png.read_bytes())
-
-
 def duration() -> str:
     r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(video)],
                        capture_output=True, text=True, check=True)
@@ -191,22 +182,7 @@ for i, (k, lab) in enumerate((("lead_time_h", "lead time"), ("kwh_per_1000_good"
     text(s, 8.15, 2.0 + i * 1.12, 2.0, 0.6, f"{C[f'vsrule|base|{k}']} %", 26, TEAL, True)
     text(s, 10.25, 2.08 + i * 1.12, 2.3, 0.8, [lab, C[f"vsrule_p|base|{k}"]], 12)
 
-# ---------------------------------------------------------------- 3 demo video
-s = slide("Demo Video")
-movie = s.shapes.add_movie(str(video), emu(0.75), emu(1.4), emu(7.6), emu(7.6 * 9 / 16),
-                           poster_frame_image=poster(), mime_type="video/mp4")
-text(s, 8.65, 1.4, 4.0, 0.35, f"{duration()} min, no cuts in the numbers", 15, TEAL, True)
-text(s, 8.65, 1.85, 4.0, 3.2, [
-    "1  Install and run the tests",
-    f"2  Live demo: one {C['horizon_wk']}-week scenario, five policies, dispatch trace",
-    "3  Dashboard: scenario switcher, press Gantt, queues",
-    "4  Tuned weights and the 100-seed evidence on the same page",
-    "5  Decision trace: why PRED-MO picked an order"], 12)
-text(s, 8.65, 4.55, 4.0, 1.0, ["Recorded from real runs of the released package. "
-                               "Click the video to play; the same file is attached to the GitHub release."], 11, MUTED)
-link(s, 8.65, 5.6, 4.0, "Release v1.0.0 (video + wheel)", RELEASE)
-
-# ---------------------------------------------------------------- 4 run instructions
+# ---------------------------------------------------------------- 3 run instructions
 s = slide("Run Instructions")
 card(s, 0.75, 1.45, 3.75, 1.5, "A  NO INSTALL", ["Open the live dashboard:", "pfreimd-dashboard.vercel.app",
                                                   "Rebuilt from main on every push"], bsize=12)
@@ -226,7 +202,7 @@ code(s, 0.75, 4.35, 11.85, 1.85, [
 text(s, 0.75, 6.25, 11.85, 0.5, "Full guide with run times, expected output and troubleshooting: simulation/RUN.md",
      12, MUTED)
 
-# ---------------------------------------------------------------- 5 packaging status
+# ---------------------------------------------------------------- 4 packaging status
 s = slide("Packaging Status")
 table(s, 0.75, 1.45, 11.85, [
     ["Item", "State", "Evidence"],
@@ -241,7 +217,7 @@ table(s, 0.75, 1.45, 11.85, [
     ["Number check", "done", "tools/verify_numbers.py: reproduces runs, recomputes statistics, checks every number"],
 ], [3.4, 1.0, 7.45], 12, 0.5)
 
-# ---------------------------------------------------------------- 6 tuned weights
+# ---------------------------------------------------------------- 5 tuned weights
 s = slide("PRED-MO Final Settings: The Tuned Weights")
 table(s, 0.75, 1.45, 7.3, [
     ["Setting", "Value", "Meaning"],
@@ -270,7 +246,7 @@ card(s, 8.35, 4.1, 4.25, 2.3, "FAIR OPPONENT: SETUP+PM", [
     f"fouling_limit = {C['fouling_limit']} K (never reached)",
     "Grid search on the same training seeds"], dark=True, bsize=11)
 
-# ---------------------------------------------------------------- 7 results table
+# ---------------------------------------------------------------- 6 results table
 s = slide(f"Results: {C['n_seeds']} Held-Out Scenarios")
 rows = [["Scenario", "Policy", "Lead time h", "On time %", "kWh/1k good", "EUR/1k good", "OEE", "Escaped ppm",
          "Maint. h"]]
@@ -290,7 +266,7 @@ text(s, 0.75, 5.85, 11.85, 0.9, [
     f"its maintenance time by {C['spt_maint_range']} against SPT (base, high, harsh; p < 0.001)."],
     11, MUTED)
 
-# ---------------------------------------------------------------- 8 paired tests
+# ---------------------------------------------------------------- 7 paired tests
 s = slide("Paired t-Tests vs the Tuned Wear Rule")
 kp = [("lead_time_h", "lead time"), ("kwh_per_1000_good", "energy /\ngood part"),
       ("eur_per_1000_good", "energy cost /\ngood part"), ("maintenance_h", "maintenance\ntime"),
@@ -319,7 +295,7 @@ text(s, 8.55, 1.9, 4.1, 4.6, [
     f"({C['maint_sig_p']})",
     f"Both PM policies cut maintenance time by {C['pm_cut_range']} % against reactive FCFS"], 12)
 
-# ---------------------------------------------------------------- 9 robustness
+# ---------------------------------------------------------------- 8 robustness
 s = slide("Robustness Checks: OAT, Morris, Datasheet")
 card(s, 0.75, 1.45, 3.85, 4.9, "ONE AT A TIME", [
     f"{C['sens_params']} assumed parameters at a low and a high value, plus the base case: {C['sens_levels']} levels, "
@@ -344,7 +320,7 @@ card(s, 8.85, 1.45, 3.75, 4.9, "DATASHEET POWER (#9)", [
     f"({C['ds_p|kwh_per_1000_good']}), maintenance {C['ds|maintenance_h']} %",
     f"{C['ps_rows']} parameters checked: simulation/docs/PARAMETER_SOURCES.md"], dark=True, bsize=12)
 
-# ---------------------------------------------------------------- 10 price-aware
+# ---------------------------------------------------------------- 9 price-aware
 s = slide("Price-Aware Timing (PRED-MO-P)")
 text(s, 0.75, 1.45, 11.85, 0.8, [
     f"In peak-price hours (≥ {C['peak_price']} EUR/MWh: {C['peak_hours']}) an idle press switches off at once, "
@@ -363,7 +339,7 @@ card(s, 0.75, 4.95, 11.85, 1.4, "TAKE-AWAY", [
     "A fixed day-ahead tariff barely rewards shifting load; PM timing would have to be tuned jointly with the "
     "threshold. PRED-MO stays the recommended policy."], dark=True, bsize=13)
 
-# ---------------------------------------------------------------- 11 dashboard
+# ---------------------------------------------------------------- 10 dashboard
 s = slide("Dashboard: Scenarios, Weights, Evidence")
 s.shapes.add_picture(shot("index.html", "mid-only", 1120), emu(0.75), emu(1.3), height=emu(5.6))
 text(s, 7.2, 1.4, 5.4, 0.35, "pfreimd-dashboard.vercel.app", 14, TEAL, True)
@@ -375,7 +351,7 @@ text(s, 7.2, 1.9, 5.4, 4.4, [
     "Footer: the commit the page was built from"], 12)
 link(s, 7.2, 6.25, 5.4, "Open the live dashboard", DASH_URL, 13)
 
-# ---------------------------------------------------------------- 12 limits and next
+# ---------------------------------------------------------------- 11 limits and next
 s = slide("Limitations and Next Steps")
 card(s, 0.75, 1.45, 5.8, 4.9, "LIMITATIONS", [
     "•  No real plant data: Gerresheimer publishes none; AI4I 2020 is a milling dataset used as a stand-in",
@@ -389,7 +365,7 @@ card(s, 6.8, 1.45, 5.8, 4.9, "NEXT → 12 JAN", [
     "•  Final presentation",
     "•  Optional: tune price-aware timing together with the PM threshold"], dark=True, bsize=12)
 
-# ---------------------------------------------------------------- 13 thank you
+# ---------------------------------------------------------------- 12 thank you
 s = prs.slides.add_slide(BLANK); n_slide += 1
 box(s, 0.62, 2.0, 0.09, 1.0, TEAL)
 text(s, 0.85, 1.95, 11, 1.0, "Thank you. Questions?", 36, NAVY, True)
