@@ -28,7 +28,8 @@ WEEK = 7 * DAY
 STATE_COLOR = {"busy": "#007D83", "setup": "#E0A100", "wait": "#F3D37A", "warmup": "#F08A24",
                "down": "#D64545", "pm": "#7B5EA7", "idle": "#DEE6EE", "off": "#FFFFFF"}
 STATE_LABEL = {"busy": "moulding", "setup": "setup", "wait": "waiting for setter", "warmup": "warm-up",
-               "down": "breakdown", "pm": "preventive maint.", "idle": "idle", "off": "switched off"}
+               "down": "breakdown (incl. wait for repair crew)", "pm": "preventive maint. (incl. technician wait)",
+               "idle": "idle", "off": "switched off"}
 HIGHER_BETTER = {"on_time_rate", "oee"}
 SITE_PAGES = {"low": "low.html", "base": "index.html", "high": "high.html", "harsh": "harsh.html"}
 SCENARIO_NOTE = {"low": "low demand", "base": "base demand", "high": "high demand",
@@ -102,7 +103,7 @@ def gantt_svg(f: RecordingFactory, w0: float, w1: float) -> str:
     for wk in range(int(w0 // WEEK), int(w1 // WEEK) + 1):
         xx = x(wk * WEEK)
         p.append(f'<line x1="{xx:.1f}" y1="0" x2="{xx:.1f}" y2="{H - 22}" class="grid"/>'
-                 f'<text x="{xx:.1f}" y="{H - 8}" class="axis" text-anchor="middle">wk {wk}</text>')
+                 f'<text x="{xx:.1f}" y="{H - 8}" class="axis" text-anchor="middle">day {wk * 7}</text>')
     for i, n in enumerate(names):
         y = i * rh
         p.append(f'<text x="{lab - 8}" y="{y + rh * 0.68:.1f}" class="lbl" text-anchor="end">{esc(n)}</text>')
@@ -131,7 +132,7 @@ def line_svg(samples, w0, w1) -> str:
         p.append(f'<line x1="{lab}" y1="{y(v):.1f}" x2="{lab + W}" y2="{y(v):.1f}" class="grid"/>'
                  f'<text x="{lab - 6}" y="{y(v) + 4:.1f}" class="axis" text-anchor="end">{v}</text>')
     for wk in range(int(w0 // WEEK), int(w1 // WEEK) + 1):
-        p.append(f'<text x="{x(wk * WEEK):.1f}" y="{Hp + 32}" class="axis" text-anchor="middle">wk {wk}</text>')
+        p.append(f'<text x="{x(wk * WEEK):.1f}" y="{Hp + 32}" class="axis" text-anchor="middle">day {wk * 7}</text>')
     for idx, cls in ((2, "wip"), (1, "queue"), (3, "busy")):
         d = " ".join(f"{x(s[0]):.1f},{y(s[idx]):.1f}" for s in pts)
         p.append(f'<polyline points="{d}" class="{cls}"/>')
@@ -348,7 +349,7 @@ def render(sc_name: str, seed: int, results, w0: float, w1: float, weights: dict
 <body><script>if(location.hash)document.body.className=location.hash.slice(1)</script><main>
 <header><h1>Gerresheimer Pfreimd simulation dashboard</h1><span class="sub0">scenario <b>{esc(sc_name)}</b>
 ({esc(SCENARIO_NOTE.get(sc_name, sc_name))}, an order every {f.sc.interarrival:.0f} min on average) · seed {seed} ·
-KPIs over weeks {w0 / WEEK + 1:.0f}–{w1 / WEEK:.0f}, after a {w0 / WEEK:.0f}-week warm-up · 12 presses, {results[-1][1]["press_util"]:.0%} moulding under PRED-MO</span></header>
+KPIs over weeks {w0 / WEEK + 1:.0f}–{w1 / WEEK:.0f} (day {w0 / DAY:.0f}–{w1 / DAY:.0f}), after a {w0 / WEEK:.0f}-week warm-up · 12 presses, {results[-1][1]["press_util"]:.0%} moulding under PRED-MO</span></header>
 {nav(sc_name, seed, site)}
 <section class="top">
 <h2>PRED-MO on this run</h2><div class="cards">{cards(results)}</div>
