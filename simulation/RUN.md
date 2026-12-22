@@ -52,6 +52,14 @@ The demo and the dashboard take well under a minute. Every other command simulat
 
 `python -m moulding_sim.<module>` works too, for example `uv run python -m moulding_sim.demo`.
 
+## D. Windows, one command, no admin rights
+
+```powershell
+irm https://raw.githubusercontent.com/MaheshBhushan/Case-Study-Intelligent-Systems/main/simulation/setup_windows.ps1 | iex
+```
+
+`setup_windows.ps1` installs uv in the user folder and downloads `main` as a zip, so git is not needed. It then runs the tests, the demo, the dashboard (opened in the browser) and the full 100-seed experiment. Last, it compares the new `runs.csv` with the copy from GitHub. The project ends up in `%USERPROFILE%\pfreimd-sim`.
+
 ## Check the numbers
 
 `tools/verify_numbers.py` checks the whole chain from code to slides:

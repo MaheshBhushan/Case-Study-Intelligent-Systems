@@ -320,13 +320,19 @@ body.top-only .mid,body.trace-only .mid,body.mid-only .top,body.mid-only .bottom
 
 
 def build_commit() -> str:
-    """Short commit the page was built from: Vercel's build env, else the local git checkout."""
+    """Short commit the page was built from: Vercel's build env, else the local git checkout.
+
+    "unknown" when neither exists (a downloaded zip, or a machine without git).
+    """
     sha = os.environ.get("VERCEL_GIT_COMMIT_SHA")
     if not sha:
-        r = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
-                           cwd=Path(__file__).parent)
-        sha = r.stdout.strip() or "unknown"
-    return sha[:7]
+        try:
+            r = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
+                               cwd=Path(__file__).parent)
+            sha = r.stdout.strip()
+        except FileNotFoundError:  # git not installed
+            sha = ""
+    return (sha or "unknown")[:7]
 
 
 def render(sc_name: str, seed: int, results, w0: float, w1: float, weights: dict, site: bool = False) -> str:
