@@ -19,7 +19,7 @@ from .model import Factory
 from .policies import Predictive
 
 COLS = [("lead_time_h", "lead time h", "{:.1f}"), ("on_time_rate", "on time", "{:.1%}"),
-        ("kwh_per_1000_good", "kWh/1k good", "{:.2f}"), ("eur_per_1000_good", "EUR/1k good", "{:.3f}"),
+        ("kwh_per_1000_good", "kWh/1k good parts", "{:.2f}"), ("eur_per_1000_good", "EUR/1k good parts", "{:.3f}"),
         ("oee", "OEE", "{:.3f}"), ("escaped_ppm", "escaped ppm", "{:.0f}"),
         ("failures", "failures", "{:.0f}"), ("pm_events", "PM stops", "{:.0f}"),
         ("maintenance_h", "maint. h", "{:.0f}")]

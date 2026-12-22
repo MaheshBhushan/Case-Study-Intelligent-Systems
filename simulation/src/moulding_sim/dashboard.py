@@ -44,7 +44,8 @@ PARAM_TEXT = {  # (label, format, meaning)
     "fouling_limit": ("fouling_limit", "{:.1f} K", "PM when heat-dissipation margin loss reaches this"),
 }
 EVIDENCE = [("lead_time_h", "lead time h", "{:.1f}", 1), ("on_time_rate", "on time", "{:.1%}", 100),
-            ("kwh_per_1000_good", "kWh/1k good", "{:.2f}", 1), ("eur_per_1000_good", "EUR/1k good", "{:.3f}", 1),
+            ("kwh_per_1000_good", "kWh/1k good parts", "{:.2f}", 1),
+            ("eur_per_1000_good", "EUR/1k good parts", "{:.3f}", 1),
             ("oee", "OEE", "{:.3f}", 1), ("escaped_ppm", "escaped ppm", "{:.0f}", 1),
             ("maintenance_h", "maint. h", "{:.0f}", 1)]
 
@@ -154,7 +155,7 @@ def cards(results) -> str:
     pm, ref = k["PRED-MO"], k["SETUP+PM"]
     out = []
     for c, lab, fmt in (("lead_time_h", "Lead time h", "{:.1f}"), ("on_time_rate", "On time", "{:.1%}"),
-                        ("eur_per_1000_good", "EUR / 1,000 good", "{:.3f}"), ("oee", "OEE", "{:.3f}"),
+                        ("eur_per_1000_good", "EUR / 1,000 good parts", "{:.3f}"), ("oee", "OEE", "{:.3f}"),
                         ("failures", "Breakdowns", "{:.0f}"), ("maintenance_h", "Maintenance h", "{:.0f}")):
         rel = (pm[c] - ref[c]) / ref[c] * 100 if ref[c] else 0.0
         good = (rel > 0) == (c in HIGHER_BETTER) or abs(rel) < 0.05

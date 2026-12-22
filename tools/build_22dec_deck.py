@@ -241,7 +241,7 @@ card(s, 8.35, 4.1, 4.25, 2.3, "FAIR OPPONENT: SETUP+PM", [
 
 # ---------------------------------------------------------------- 6 results table
 s = slide(f"Results: {C['n_seeds']} Held-Out Scenarios")
-rows = [["Scenario", "Policy", "Lead time h", "On time %", "kWh/1k good", "EUR/1k good", "OEE", "Escaped ppm",
+rows = [["Scenario", "Policy", "Lead time h", "On time %", "kWh/1k good parts", "EUR/1k good parts", "OEE", "Escaped ppm",
          "Maint. h"]]
 for sc in SCENARIOS:
     for pol in ("FCFS", "SETUP+PM", "PRED-MO"):
@@ -308,7 +308,7 @@ card(s, 4.8, 1.45, 3.85, 4.9, "MORRIS SCREENING", [
 card(s, 8.85, 1.45, 3.75, 4.9, "DATASHEET POWER (#9)", [
     f"Datasheets: average running power is about half of our busy power ({C['model_kw']} kW)",
     f"Re-run at {C['ds_scale_kw']} kW, {C['n_seeds']} seeds:",
-    f"kWh/1k good: SETUP+PM {C['ds_kwh|SETUP+PM']}, PRED-MO {C['ds_kwh|PRED-MO']}",
+    f"kWh/1k good parts: SETUP+PM {C['ds_kwh|SETUP+PM']}, PRED-MO {C['ds_kwh|PRED-MO']}",
     f"PRED-MO vs rule: lead time {C['ds|lead_time_h']} %, energy {C['ds|kwh_per_1000_good']} % "
     f"({C['ds_p|kwh_per_1000_good']}), maintenance {C['ds|maintenance_h']} %",
     f"{C['ps_rows']} parameters checked: simulation/docs/PARAMETER_SOURCES.md"], dark=True, bsize=12)
@@ -319,7 +319,8 @@ text(s, 0.75, 1.45, 11.85, 0.8, [
     f"In peak-price hours (≥ {C['peak_price']} EUR/MWh: {C['peak_hours']}) an idle press switches off at once, "
     f"and PM is brought forward at {C['pm_early_pct']} % of the risk threshold. All other settings are PRED-MO's; "
     "nothing was re-tuned."], 13)
-rows = [["Scenario", "EUR / 1k good", "Avg. press price", "kWh / 1k good", "Lead time", "Maint. time", "PM stops"]]
+rows = [["Scenario", "EUR / 1k good parts", "Avg. press price", "kWh / 1k good parts", "Lead time", "Maint. time",
+         "PM stops"]]
 for sc in SCENARIOS:
     rows.append([sc] + [f"{C[f'pa|{sc}|{k}']} %" for k in ("eur_per_1000_good", "press_eur_per_mwh",
                                                              "kwh_per_1000_good", "lead_time_h", "maintenance_h",

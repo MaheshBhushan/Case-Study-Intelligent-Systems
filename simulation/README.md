@@ -107,7 +107,7 @@ The tuned settings ([`results/tuned.json`](results/tuned.json)) are the Pareto p
 
 These are means over 100 held-out scenarios (seeds 100–199) that no policy saw during tuning. The `harsh` scenario was never used for tuning. Lead time runs from order to QA release.
 
-| Scenario | Policy | Lead time (h) | On time | kWh / 1,000 good | OEE | Escaped (ppm) | Maintenance (h) |
+| Scenario | Policy | Lead time (h) | On time | kWh / 1,000 good parts | OEE | Escaped (ppm) | Maintenance (h) |
 |---|---|---|---|---|---|---|---|
 | base | FCFS | 201 ± 3 | 95.2 % | 13.7 | 0.820 | 463 | 572 |
 | base | SETUP+PM | 200 ± 3 | 95.1 % | 13.6 | 0.838 | 404 | 364 |
