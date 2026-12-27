@@ -134,7 +134,7 @@ def reproduce(quick: bool) -> None:
     Xtr, _, ytr, _ = train_test_split(X, y, test_size=0.25, stratify=y, random_state=0)
     fresh = rf.fit(Xtr, ytr).predict_proba(X[:2000])[:, 1]
     ok, det = close(pd.Series(cached), pd.Series(fresh), 1e-6)
-    check(ok, "models/risk_rf.joblib predicts like a fresh fit of risk.train()", det)
+    check(ok, f"{risk.MODEL.relative_to(risk.ROOT)} predicts like a fresh fit of risk.train()", det)
 
 
 # ---- 2 recompute ---------------------------------------------------------------------------------

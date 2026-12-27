@@ -11,6 +11,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
+import sklearn
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import classification_report, roc_auc_score
 from sklearn.model_selection import train_test_split
@@ -21,7 +22,8 @@ _CHECKOUT = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get("MOULDING_SIM_HOME")
             or (_CHECKOUT if (_CHECKOUT / "pyproject.toml").exists() else Path.cwd()))
 DATA = ROOT / "data" / "ai4i2020.csv"
-MODEL = ROOT / "models" / "risk_rf.joblib"
+# One cache file per scikit-learn release: a forest pickled by one release may not load in another.
+MODEL = ROOT / "models" / f"risk_rf-sklearn{sklearn.__version__}.joblib"
 AI4I_URL = "https://archive.ics.uci.edu/static/public/601/ai4i+2020+predictive+maintenance+dataset.zip"
 FEATURES = ["Type", "Air temperature [K]", "Process temperature [K]",
             "Rotational speed [rpm]", "Torque [Nm]", "Tool wear [min]"]
@@ -98,7 +100,12 @@ def merge_trees(trees: list) -> Tree:
         return i
 
     route(0, len(trees))
-    merged = Tree(n_features + 1, np.array([values.shape[2]], dtype=np.intp), 1)
+    shape = (n_features + 1, np.array([values.shape[2]], dtype=np.intp), 1)
+    if "split_kind" in nodes.dtype.names:
+        # sklearn >= 1.10 takes per-feature category counts (-1: numeric). Zeroed router nodes
+        # already hold split_kind 0 (numeric split) and an empty category bitset.
+        shape += (np.full(n_features + 1, -1, dtype=np.intp),)
+    merged = Tree(*shape)
     merged.__setstate__({"max_depth": n_router.bit_length() + max(t.max_depth for t in trees),
                          "node_count": len(nodes), "nodes": nodes, "values": values})
     return merged
