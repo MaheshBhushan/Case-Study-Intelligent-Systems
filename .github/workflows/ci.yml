@@ -1,8 +1,15 @@
 name: tests
 
 on:
+  # Branch pushes run once, through their pull request.
   push:
+    branches: [main]
+    tags: ["v*"]
   pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
@@ -10,14 +17,22 @@ defaults:
 
 jobs:
   test:
+    # risk.merge_trees builds a private sklearn Tree; test the newest release as well as the lock.
+    strategy:
+      matrix:
+        sklearn: [locked, latest]
+    name: test (${{ matrix.sklearn }} scikit-learn)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # The uv cache holds no prebuilt wheels after pruning: restoring it is slower than downloading.
       - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
       - run: uv sync --locked
-      - run: uv run pytest -q
-      # risk.merge_trees builds a private sklearn Tree; check the newest release as well as the lock.
-      - run: uv pip install --upgrade scikit-learn && uv run --no-sync pytest -q
+      - if: matrix.sklearn == 'latest'
+        run: uv pip install --upgrade scikit-learn
+      - run: uv run --no-sync pytest -q
 
   package:
     # Build the wheel and run the installed CLI outside the source tree, as a user would.
@@ -25,6 +40,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
       - run: uv build
       - uses: actions/upload-artifact@v4
         with:
