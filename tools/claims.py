@@ -60,7 +60,7 @@ def pair(base: str, kpi: str, sc: str, df: pd.DataFrame | None = None) -> pd.Ser
 def risk_metrics() -> dict[str, float]:
     """Held-out AI4I metrics of the risk model, with and without the engineered features.
 
-    Repeats risk.train() (same split and forest) without overwriting models/risk_rf.joblib.
+    Repeats risk.train() (same split and forest) without overwriting the cached model in models/.
     """
     from sklearn.ensemble import RandomForestClassifier
     from sklearn.metrics import f1_score, roc_auc_score

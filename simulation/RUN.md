@@ -46,7 +46,7 @@ uv run pytest -q          # the test suite
 | `moulding-sim sensitivity` | One-at-a-time sweep of 10 assumed parameters | `results/sensitivity*` |
 | `moulding-sim morris` | Morris screening of the same parameters | `results/morris*` |
 | `moulding-sim optimize --train-seeds 3 --generations 12` | Re-tune SETUP+PM and PRED-MO (settings behind the committed files) | `results/tuned.json`, `rule.json`, `rule_grid.csv`, `pareto.csv`, `trials.csv` |
-| `moulding-sim risk` | Train and evaluate the risk model on AI4I 2020 | `models/risk_rf.joblib` |
+| `moulding-sim risk` | Train and evaluate the risk model on AI4I 2020 | `models/risk_rf-sklearn<version>.joblib` |
 
 The demo and the dashboard take well under a minute. Every other command simulates hundreds to thousands of 12-week runs, spread over all cores: about 5 s for a PRED-MO run on one core, well under a second for the rule-based policies. Use `--workers N` to limit the cores and `--seeds 100-109` for a quick, smaller run. Seeded random streams and the versions pinned in `uv.lock` make the results identical on every machine.
 

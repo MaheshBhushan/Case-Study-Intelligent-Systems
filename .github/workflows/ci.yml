@@ -16,6 +16,8 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked
       - run: uv run pytest -q
+      # risk.merge_trees builds a private sklearn Tree; check the newest release as well as the lock.
+      - run: uv pip install --upgrade scikit-learn && uv run --no-sync pytest -q
 
   package:
     # Build the wheel and run the installed CLI outside the source tree, as a user would.
