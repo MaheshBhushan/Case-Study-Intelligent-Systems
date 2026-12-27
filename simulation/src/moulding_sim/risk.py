@@ -14,6 +14,7 @@ import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import classification_report, roc_auc_score
 from sklearn.model_selection import train_test_split
+from sklearn.tree._tree import Tree
 
 _CHECKOUT = Path(__file__).resolve().parents[2]
 # Source checkout: the simulation/ folder. Installed wheel: $MOULDING_SIM_HOME, else the working directory.
@@ -66,23 +67,68 @@ def train(seed: int = 0) -> tuple[RandomForestClassifier, dict]:
     return rf, metrics
 
 
+def merge_trees(trees: list) -> Tree:
+    """All trees of a forest as one sklearn Tree, so one compiled `apply` call walks every tree.
+
+    Feature n_features (one past the model's features) holds the tree index; a balanced chain of
+    router nodes on it sends each sample to the root of its tree. Leaf ids are offsets into the
+    merged node table; everything below the routers is the original trees, node for node.
+    """
+    n_features, n_router = trees[0].n_features, len(trees) - 1
+    states = [t.__getstate__() for t in trees]
+    offsets = np.cumsum([n_router] + [t.node_count for t in trees])[:-1]
+    nodes = np.zeros(offsets[-1] + trees[-1].node_count, dtype=states[0]["nodes"].dtype)
+    values = np.zeros((len(nodes),) + states[0]["values"].shape[1:])
+    for s, o in zip(states, offsets):
+        nd = s["nodes"].copy()
+        inner = nd["left_child"] >= 0
+        nd["left_child"][inner] += o
+        nd["right_child"][inner] += o
+        nodes[o:o + len(nd)], values[o:o + len(nd)] = nd, s["values"]
+    nxt = 0
+
+    def route(lo: int, hi: int) -> int:
+        nonlocal nxt
+        if hi - lo == 1:
+            return offsets[lo]
+        i, mid = nxt, (lo + hi) // 2
+        nxt += 1
+        nodes[i]["feature"], nodes[i]["threshold"] = n_features, mid - 0.5
+        nodes[i]["left_child"], nodes[i]["right_child"] = route(lo, mid), route(mid, hi)
+        return i
+
+    route(0, len(trees))
+    merged = Tree(n_features + 1, np.array([values.shape[2]], dtype=np.intp), 1)
+    merged.__setstate__({"max_depth": n_router.bit_length() + max(t.max_depth for t in trees),
+                         "node_count": len(nodes), "nodes": nodes, "values": values})
+    return merged
+
+
 class RiskModel:
     def __init__(self, path: Path = MODEL):
         self.rf = joblib.load(path) if path.exists() else train()[0]
-        self._trees = [e.tree_ for e in self.rf.estimators_]
+        trees = [e.tree_ for e in self.rf.estimators_]
+        self._merged = merge_trees(trees)
+        v = self._merged.value[:, 0, :2]
+        with np.errstate(invalid="ignore"):  # router nodes have no class counts; never a leaf
+            self._leaf_p = v[:, 1] / v.sum(axis=1)
+        self._tree_id = np.arange(len(trees), dtype=np.float32)[:, None]
 
     def predict(self, rows: np.ndarray) -> np.ndarray:
         """rows: raw AI4I feature columns (FEATURES order) -> P(failure).
 
-        Same result as rf.predict_proba, but calls the compiled trees directly: ~50x faster for
-        the small batches the simulation sends, because it skips per-call validation overhead.
+        Same result as rf.predict_proba, but walks the merged compiled trees in a single call: far
+        faster for the small batches the simulation sends, because it skips per-tree overhead.
+        Per-tree probabilities are summed in tree order (cumsum, never pairwise), so the result is
+        bit-identical to adding the trees one by one.
         """
-        X = np.ascontiguousarray(engineer(np.asarray(rows, float)), dtype=np.float32)
-        p = np.zeros(len(X))
-        for t in self._trees:
-            v = t.predict(X)[:, :2]
-            p += v[:, 1] / v.sum(axis=1)
-        return p / len(self._trees)
+        X = engineer(np.asarray(rows, float))
+        n_trees, (n, k) = len(self._tree_id), X.shape
+        Xr = np.empty((n_trees, n, k + 1), dtype=np.float32)
+        Xr[:, :, :k] = X
+        Xr[:, :, k] = self._tree_id
+        p = self._leaf_p[self._merged.apply(Xr.reshape(n_trees * n, k + 1))].reshape(n_trees, n)
+        return np.cumsum(p, axis=0)[-1] / n_trees
 
 
 if __name__ == "__main__":

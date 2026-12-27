@@ -27,3 +27,19 @@ def test_fast_predict_matches_sklearn():
     rows[:, 0] = np.clip(np.round(rows[:, 0]), 0, 2)
     expected = rm.rf.predict_proba(engineer(rows))[:, 1]
     np.testing.assert_allclose(rm.predict(rows), expected, atol=1e-6)
+
+
+def test_predict_is_bit_identical_to_summing_trees_in_order():
+    """Published results depend on exact risk values: merged-tree predict must equal the per-tree sum."""
+    rm = RiskModel()
+    rows = np.random.default_rng(1).normal([1, 300, 310, 1500, 40, 120], [0.8, 2, 2, 150, 10, 60], (200, 6))
+    rows[:, 0] = np.clip(np.round(rows[:, 0]), 0, 2)
+    X = engineer(rows).astype(np.float32)
+    expected = np.zeros(len(rows))
+    for e in rm.rf.estimators_:
+        v = e.tree_.predict(X)[:, :2]
+        expected += v[:, 1] / v.sum(axis=1)
+    expected /= len(rm.rf.estimators_)
+    assert np.array_equal(rm.predict(rows), expected)
+    for n in (1, 2, 16):  # tiny batches, where a pairwise sum would reorder the additions
+        assert np.array_equal(rm.predict(rows[:n]), expected[:n])
