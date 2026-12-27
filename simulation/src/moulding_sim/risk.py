@@ -56,8 +56,9 @@ def load_ai4i() -> tuple[np.ndarray, np.ndarray]:
 def train(seed: int = 0) -> tuple[RandomForestClassifier, dict]:
     X, y = load_ai4i()
     Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.25, stratify=y, random_state=seed)
+    # n_jobs only spreads tree fitting over cores; the trees are the same as with one core.
     rf = RandomForestClassifier(n_estimators=150, min_samples_leaf=2,
-                                class_weight="balanced_subsample", random_state=seed)
+                                class_weight="balanced_subsample", random_state=seed, n_jobs=-1)
     rf.fit(Xtr, ytr)
     proba = rf.predict_proba(Xte)[:, 1]
     report = classification_report(yte, proba >= 0.5, output_dict=True, zero_division=0)["1"]
