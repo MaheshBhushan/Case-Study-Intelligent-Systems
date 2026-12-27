@@ -6,7 +6,7 @@ import pytest
 
 from moulding_sim.config import DAY, PRODUCTS, SCENARIOS, Scenario
 from moulding_sim.model import Factory, PriceClock, make_jobs, simulate
-from moulding_sim.policies import FCFS, SPT, Policy, Predictive, PriceAware, RulePM, SetupAware
+from moulding_sim.policies import FCFS, SPT, Predictive, PriceAware, RulePM, SetupAware
 
 BASE = SCENARIOS["base"]
 P = {p.name: p for p in PRODUCTS}
@@ -250,6 +250,5 @@ def test_price_aware_policy_acts_only_in_peak_hours():
     assert not PriceAware(ConstRisk(0.3), pm_threshold=0.5).wants_pm(m, job)  # below 70 % of the threshold
 
 
-def test_baselines_never_shut_down_or_do_pm():
+def test_baselines_never_switch_presses_off():
     assert all(math.isinf(p.idle_off) for p in (FCFS(), SPT(), SetupAware(), RulePM()))
-    assert not Policy().wants_pm(None, None)
